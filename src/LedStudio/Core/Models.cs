@@ -100,6 +100,8 @@ public interface IZoneConfigurable
 /// <summary>Preset di LED per ventole e strisce comuni.</summary>
 public sealed record LedPreset(string Id, string Label, int LedsPerUnit)
 {
+    public override string ToString() => Label;
+
     public static readonly LedPreset[] All =
     {
         new("custom", "LED personalizzati", 1),

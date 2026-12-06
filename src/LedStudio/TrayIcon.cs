@@ -44,7 +44,7 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(_autostart);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add(new Forms.ToolStripMenuItem("Esci", null, (_, _) => _app.ExitApplication()));
-        menu.Opening += (_, _) => UpdateMenu();
+        menu.Opening += (_, _) => { UpdateMenu(); ApplyTheme(menu); };
 
         _icon = new Forms.NotifyIcon
         {
@@ -97,6 +97,28 @@ public sealed class TrayIcon : IDisposable
         _autostart.Checked = AutoStart.IsEnabled;
     }
 
+    /// <summary>Menu scuro con i colori del tema corrente.</summary>
+    private static void ApplyTheme(Forms.ContextMenuStrip menu)
+    {
+        var t = Themes.Current;
+        menu.Renderer = new Forms.ToolStripProfessionalRenderer(new ThemedColorTable(t)) { RoundedEdges = false };
+        menu.BackColor = ThemedColorTable.D(t.Panel2);
+        void Paint(Forms.ToolStripItemCollection items)
+        {
+            foreach (Forms.ToolStripItem item in items)
+            {
+                item.ForeColor = item.Enabled ? ThemedColorTable.D(t.Text) : ThemedColorTable.D(t.Muted);
+                item.BackColor = ThemedColorTable.D(t.Panel2);
+                if (item is Forms.ToolStripMenuItem mi && mi.HasDropDownItems)
+                {
+                    mi.DropDown.BackColor = ThemedColorTable.D(t.Panel2);
+                    Paint(mi.DropDownItems);
+                }
+            }
+        }
+        Paint(menu.Items);
+    }
+
     private void ToggleAutostart()
     {
         try { AutoStart.Set(!AutoStart.IsEnabled); } catch { }
@@ -111,4 +133,38 @@ public sealed class TrayIcon : IDisposable
         _icon.Visible = false;
         _icon.Dispose();
     }
+}
+
+/// <summary>Colori del menu della tray presi dal tema dell'interfaccia.</summary>
+internal sealed class ThemedColorTable : Forms.ProfessionalColorTable
+{
+    private readonly Color _bg, _border, _hover, _accent;
+
+    public ThemedColorTable(AppTheme t)
+    {
+        UseSystemColors = false;
+        _bg = D(t.Panel2);
+        _border = D(t.Border);
+        _accent = D(t.Accent1);
+        _hover = Color.FromArgb(_bg.R + (_accent.R - _bg.R) / 4, _bg.G + (_accent.G - _bg.G) / 4, _bg.B + (_accent.B - _bg.B) / 4);
+    }
+
+    public static Color D(string hex) => ColorTranslator.FromHtml(hex.Length == 9 ? "#" + hex[3..] : hex);
+
+    public override Color ToolStripDropDownBackground => _bg;
+    public override Color MenuBorder => _border;
+    public override Color MenuItemBorder => _accent;
+    public override Color MenuItemSelected => _hover;
+    public override Color MenuItemSelectedGradientBegin => _hover;
+    public override Color MenuItemSelectedGradientEnd => _hover;
+    public override Color MenuItemPressedGradientBegin => _hover;
+    public override Color MenuItemPressedGradientEnd => _hover;
+    public override Color ImageMarginGradientBegin => _bg;
+    public override Color ImageMarginGradientMiddle => _bg;
+    public override Color ImageMarginGradientEnd => _bg;
+    public override Color SeparatorDark => _border;
+    public override Color SeparatorLight => _border;
+    public override Color CheckBackground => _accent;
+    public override Color CheckSelectedBackground => _accent;
+    public override Color CheckPressedBackground => _accent;
 }

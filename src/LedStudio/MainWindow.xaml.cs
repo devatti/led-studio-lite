@@ -18,14 +18,19 @@ namespace LedStudio;
 
 public partial class MainWindow : Window
 {
-    private const int PreviewCount = 28;
+    private const int PreviewCount = 30;
+    private const int LiveStops = 12;
 
     private readonly App _app = App.Current;
     private readonly Ellipse[] _previewLeds = new Ellipse[PreviewCount];
     private readonly Rgb[] _previewBuf = new Rgb[PreviewCount];
     private readonly DispatcherTimer _previewTimer;
+    private readonly LinearGradientBrush _liveBrush = new() { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+    private readonly SolidColorBrush _logoGlowBrush = new(Colors.Transparent);
+    private readonly System.Collections.Generic.List<RadioButton> _effectButtons = new();
     private bool _syncing;
     private bool _hardwareScanned;
+    private string _deviceSignature = "";
 
     private static readonly string[] ColorPresets =
     {
@@ -44,16 +49,23 @@ public partial class MainWindow : Window
 
         for (int i = 0; i < PreviewCount; i++)
         {
-            var e = new Ellipse { Width = 14, Height = 14, Fill = Brushes.Black, Effect = new DropShadowEffect { ShadowDepth = 0, BlurRadius = 14, Opacity = 0.9 } };
+            var e = new Ellipse
+            {
+                Width = 16, Height = 16, Fill = Brushes.Black, HorizontalAlignment = HorizontalAlignment.Center,
+                Effect = new DropShadowEffect { ShadowDepth = 0, BlurRadius = 18, Opacity = 1 }
+            };
             _previewLeds[i] = e;
             PreviewLeds.Items.Add(e);
         }
+        for (int i = 0; i < LiveStops; i++) _liveBrush.GradientStops.Add(new GradientStop(Colors.Black, (double)i / (LiveStops - 1)));
+        LogoGlow.Fill = _logoGlowBrush;
+
         foreach (var hex in ColorPresets)
         {
             Rgb.TryParseHex(hex, out var c);
             var b = new Button
             {
-                Width = 26, Height = 26, Padding = new Thickness(0), Margin = new Thickness(0, 0, 6, 6),
+                Width = 28, Height = 28, Padding = new Thickness(0), Margin = new Thickness(0, 0, 7, 7), BorderThickness = new Thickness(0),
                 Background = new SolidColorBrush(ToColor(c)), ToolTip = hex, Tag = hex
             };
             b.Click += Preset_Click;
@@ -61,6 +73,7 @@ public partial class MainWindow : Window
         }
 
         BuildEffectButtons();
+        RebuildThemeList();
 
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
         VersionText.Text = $"LED Studio {ver?.ToString(3)} · impostazioni in {AppSettings.Folder}";
@@ -70,6 +83,7 @@ public partial class MainWindow : Window
 
         _app.SettingsChanged += SyncFromSettings;
         _app.Devices.DevicesChanged += () => Dispatcher.BeginInvoke(RebuildDeviceList);
+        Themes.Changed += OnThemeChanged;
         IsVisibleChanged += (_, _) =>
         {
             if (IsVisible) { SyncFromSettings(); RebuildDeviceList(); _previewTimer.Start(); }
@@ -77,6 +91,9 @@ public partial class MainWindow : Window
         };
         StateChanged += (_, _) =>
         {
+            // con WindowChrome la finestra massimizzata sborda di qualche pixel oltre lo schermo
+            Root.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+            MaxButton.Content = WindowState == WindowState.Maximized ? "" : "";
             if (WindowState == WindowState.Minimized) _previewTimer.Stop();
             else if (IsVisible) _previewTimer.Start();
         };
@@ -95,8 +112,25 @@ public partial class MainWindow : Window
             return;
         }
         _app.SettingsChanged -= SyncFromSettings;
+        Themes.Changed -= OnThemeChanged;
         base.OnClosing(e);
     }
+
+    /// <summary>Collega una proprietà a una risorsa del tema, così segue i cambi di tema.</summary>
+    private static T Res<T>(T element, DependencyProperty property, string key) where T : FrameworkElement
+    {
+        element.SetResourceReference(property, key);
+        return element;
+    }
+
+    // ---------- Barra del titolo ----------
+
+    private void Minimize_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+
+    private void Maximize_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+
+    private void Close_Click(object sender, RoutedEventArgs e) => Close();
 
     // ---------- Sincronizzazione UI <-> impostazioni ----------
 
@@ -109,7 +143,10 @@ public partial class MainWindow : Window
             var info = Effects.Info(S.Effect);
             foreach (var rb in _effectButtons)
                 rb.IsChecked = (string)rb.Tag == S.Effect.ToString();
-            EffectDescription.Text = info.Description;
+            var active = S.Presets.FirstOrDefault(p => p.Matches(S));
+            HeroEffect.Text = info.Label.ToUpperInvariant();
+            HeroGroup.Text = Effects.GroupLabel(info.Group).ToUpperInvariant() + (info.IsMusic ? "  ♪" : "");
+            HeroSub.Text = active is null ? info.Description : $"Preset «{active.Name}» · {info.Description}";
             SpeedLabel.Text = info.IsMusic ? "Sensibilità" : "Velocità";
             AudioPanel.Visibility = info.IsMusic ? Visibility.Visible : Visibility.Collapsed;
             RebuildPresetList();
@@ -123,10 +160,10 @@ public partial class MainWindow : Window
             if (sat > 0.001) HueSlider.Value = h;
             SatSlider.Value = sat;
             if (!HexBox.IsKeyboardFocusWithin) HexBox.Text = EditedColor.ToHex();
-            ColorSection.Opacity = info.UsesColor1 || info.UsesColor2 ? 1 : 0.45;
+            ColorSection.Opacity = info.UsesColor1 || info.UsesColor2 ? 1 : 0.4;
             EditColor2.Visibility = info.UsesColor2 ? Visibility.Visible : Visibility.Collapsed;
             if (!info.UsesColor2 && EditColor2.IsChecked == true) EditColor1.IsChecked = true;
-            PowerButton.Content = S.Effect == EffectKind.Off ? "Accendi LED" : "Spegni LED";
+            PowerText.Text = S.Effect == EffectKind.Off ? "Accendi LED" : "Spegni LED";
 
             AutoStartBox.IsChecked = AutoStart.IsEnabled;
             LaunchOpenRgbBox.IsChecked = S.LaunchOpenRgb;
@@ -150,9 +187,73 @@ public partial class MainWindow : Window
         _app.NotifySettingsChanged();
     }
 
-    // ---------- Dispositivi ----------
+    // ---------- Temi ----------
 
-    private string _deviceSignature = "";
+    private void OnThemeChanged()
+    {
+        _deviceSignature = "";
+        RebuildDeviceList();
+        RebuildPresetList();
+        RebuildThemeList();
+    }
+
+    private void RebuildThemeList()
+    {
+        ThemeList.Children.Clear();
+        foreach (var t in Themes.All)
+        {
+            var theme = t;
+            bool selected = Themes.Current.Id == t.Id;
+            // mini anteprima: sfondo, due "pannelli" e la barra d'accento
+            var preview = new Grid { Height = 64, ClipToBounds = true };
+            preview.Children.Add(new Border { Background = new SolidColorBrush(Themes.C(t.Bg)), CornerRadius = new CornerRadius(8) });
+            preview.Children.Add(new Border
+            {
+                Background = new LinearGradientBrush(Themes.C(t.PanelTop), Themes.C(t.PanelBottom), 90),
+                BorderBrush = new SolidColorBrush(Themes.C(t.Border)), BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(6), Margin = new Thickness(8, 14, 70, 8)
+            });
+            preview.Children.Add(new Border
+            {
+                Background = Themes.Gradient(t, new Point(0, 0), new Point(1, 0)), CornerRadius = new CornerRadius(8),
+                Width = 50, Height = 16, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom,
+                Margin = new Thickness(0, 0, 10, 10)
+            });
+            preview.Children.Add(new Border
+            {
+                Background = Themes.Gradient(t, new Point(0, 0), new Point(1, 0)), Height = 3, VerticalAlignment = VerticalAlignment.Top,
+                CornerRadius = new CornerRadius(8, 8, 0, 0)
+            });
+
+            var title = new TextBlock { Text = t.Name, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 10, 0, 0) };
+            title.SetResourceReference(TextBlock.FontFamilyProperty, "HeadFont");
+            var desc = Res(new TextBlock { Text = t.Description, FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) },
+                TextBlock.ForegroundProperty, "MutedBrush");
+
+            var tile = new Border
+            {
+                Width = 196, Margin = new Thickness(0, 0, 12, 12), Padding = new Thickness(10), CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(selected ? 2 : 1),
+                Child = new StackPanel { Children = { preview, title, desc } }, ToolTip = $"Tema {t.Name}"
+            };
+            tile.SetResourceReference(Border.BackgroundProperty, "Panel2Brush");
+            tile.SetResourceReference(Border.BorderBrushProperty, selected ? "AccentBrush" : "BorderBrush");
+            if (selected)
+                tile.Effect = new DropShadowEffect { ShadowDepth = 0, BlurRadius = 16, Opacity = 0.6, Color = Themes.C(t.Accent1) };
+            var button = new Button { Content = tile, Tag = t.Id };
+            button.SetResourceReference(StyleProperty, "BareButton");
+            System.Windows.Automation.AutomationProperties.SetName(button, $"Tema {t.Name}");
+            button.Click += (_, _) =>
+            {
+                S.Theme = theme.Id;
+                Themes.Apply(theme.Id);
+                _app.NotifySettingsChanged();
+            };
+            ThemeList.Children.Add(button);
+        }
+    }
+
+    // ---------- Dispositivi ----------
 
     private void RebuildDeviceList()
     {
@@ -166,48 +267,59 @@ public partial class MainWindow : Window
         DeviceList.Children.Clear();
         foreach (var d in devices)
         {
-            var title = new TextBlock { Text = d.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
             var zones = (d as IZoneConfigurable)?.ConfigurableZones ?? Array.Empty<ZoneInfo>();
+            bool enabled = !S.IsDisabled(d.Id);
             string ledText = d.LedCount == 0 && zones.Count > 0 ? "LED da configurare" : $"{d.LedCount} LED";
-            var sub = new TextBlock
+
+            var icon = new Border { Width = 38, Height = 38, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 12, 0), VerticalAlignment = VerticalAlignment.Top };
+            icon.SetResourceReference(Border.BackgroundProperty, "AccentSoftBrush");
+            var glyph = new TextBlock { Text = Icons.ForKind(d.Kind), FontSize = 17 };
+            glyph.SetResourceReference(StyleProperty, "Icon");
+            glyph.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+            icon.Child = glyph;
+
+            var toggle = new CheckBox { IsChecked = enabled, Tag = d.Id, ToolTip = enabled ? "Controllato da LED Studio" : "Non controllato", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 8, 0, 0) };
+            toggle.Click += (_, _) =>
             {
-                Text = $"{d.Kind} · {d.Backend} · {ledText}" + (d.IsAvailable ? "" : " · non disponibile"),
-                Foreground = (Brush)FindResource(d.LedCount == 0 ? "WarnBrush" : "MutedBrush"), FontSize = 11.5,
-                TextWrapping = TextWrapping.Wrap
-            };
-            var cb = new CheckBox
-            {
-                IsChecked = !S.IsDisabled(d.Id),
-                Content = new StackPanel { Children = { title, sub }, Margin = new Thickness(6, 0, 0, 0) },
-                Tag = d.Id, ToolTip = d.Name
-            };
-            cb.Click += (_, _) =>
-            {
-                S.SetEnabled((string)cb.Tag, cb.IsChecked == true);
+                S.SetEnabled((string)toggle.Tag, toggle.IsChecked == true);
                 _app.NotifySettingsChanged();
             };
-            var card = new StackPanel { Children = { cb } };
+
+            var title = new TextBlock { Text = d.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = d.Name };
+            var sub = Res(new TextBlock
+            {
+                Text = $"{d.Kind} · {ledText}" + (d.IsAvailable ? "" : " · non disponibile"),
+                FontSize = 11.5, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0)
+            }, TextBlock.ForegroundProperty, d.LedCount == 0 ? "WarnBrush" : "MutedBrush");
+            var backend = Res(new TextBlock { Text = d.Backend, FontSize = 10.5, Margin = new Thickness(0, 2, 0, 0) },
+                TextBlock.ForegroundProperty, "AccentBrush");
+
+            var head = new DockPanel();
+            DockPanel.SetDock(icon, Dock.Left);
+            DockPanel.SetDock(toggle, Dock.Right);
+            head.Children.Add(icon);
+            head.Children.Add(toggle);
+            head.Children.Add(new StackPanel { Children = { title, sub, backend } });
+
+            var card = new StackPanel { Children = { head } };
             if (zones.Count > 0)
             {
                 var editor = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
                 foreach (var z in zones) editor.Children.Add(BuildZoneEditor(d.Id, z));
-                editor.Children.Add(new TextBlock
+                editor.Children.Add(Res(new TextBlock
                 {
                     Text = "Indica cosa è collegato a ogni uscita, poi premi Applica.",
-                    Foreground = (Brush)FindResource("MutedBrush"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0)
-                });
+                    FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0)
+                }, TextBlock.ForegroundProperty, "MutedBrush"));
                 card.Children.Add(new Expander
                 {
-                    Header = new TextBlock { Text = $"Configura uscite ({zones.Count})", FontSize = 12, Foreground = (Brush)FindResource("AccentBrush") },
-                    Content = editor, IsExpanded = d.LedCount == 0, Margin = new Thickness(22, 6, 0, 0),
-                    Foreground = (Brush)FindResource("TextBrush")
+                    Header = Res(new TextBlock { Text = $"Configura uscite ({zones.Count})", FontSize = 12 }, TextBlock.ForegroundProperty, "AccentBrush"),
+                    Content = editor, IsExpanded = d.LedCount == 0, Margin = new Thickness(50, 8, 0, 0)
                 });
             }
-            DeviceList.Children.Add(new Border
-            {
-                Background = (Brush)FindResource("Panel2Brush"), CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 6), Child = card
-            });
+            var tile = new Border { Child = card, Opacity = enabled ? 1 : 0.6 };
+            tile.SetResourceReference(StyleProperty, "Tile");
+            DeviceList.Children.Add(tile);
         }
         NoDevicesPanel.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -219,15 +331,11 @@ public partial class MainWindow : Window
         var preset = LedPreset.All.FirstOrDefault(p => p.Id == saved?.Preset) ?? LedPreset.All[0];
         int qty = saved is null ? z.Count : (preset.Id == "custom" ? saved.Leds : saved.Quantity);
 
-        // colore impostato sul TextBlock del modello: lo stile globale (testo chiaro) lo renderebbe invisibile sul fondo chiaro
-        var itemText = new FrameworkElementFactory(typeof(TextBlock));
-        itemText.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(LedPreset.Label)));
-        itemText.SetValue(TextBlock.ForegroundProperty, Brushes.Black);
-        var combo = new ComboBox { ItemsSource = LedPreset.All, ItemTemplate = new DataTemplate { VisualTree = itemText }, SelectedItem = preset, Margin = new Thickness(0, 3, 0, 3) };
-        var qtyLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 0, 6, 0) };
-        var qtyBox = new TextBox { Text = qty.ToString(), Width = 48, Padding = new Thickness(4, 2, 4, 2) };
-        var total = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), Foreground = (Brush)FindResource("MutedBrush") };
-        var apply = new Button { Content = "Applica", Padding = new Thickness(10, 3, 10, 3), HorizontalAlignment = HorizontalAlignment.Right };
+        var combo = new ComboBox { ItemsSource = LedPreset.All, DisplayMemberPath = nameof(LedPreset.Label), SelectedItem = preset, Margin = new Thickness(0, 4, 0, 4) };
+        var qtyLabel = Res(new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 6, 0) }, TextBlock.ForegroundProperty, "MutedBrush");
+        var qtyBox = new TextBox { Text = qty.ToString(), Width = 52, Padding = new Thickness(6, 3, 6, 3) };
+        var total = Res(new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0) }, TextBlock.ForegroundProperty, "MutedBrush");
+        var apply = new Button { Content = "Applica", Padding = new Thickness(12, 4, 12, 4), HorizontalAlignment = HorizontalAlignment.Right };
 
         int Leds()
         {
@@ -256,7 +364,7 @@ public partial class MainWindow : Window
         };
         Update();
 
-        var row = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+        var row = new DockPanel { Margin = new Thickness(0, 2, 0, 0) };
         DockPanel.SetDock(apply, Dock.Right);
         row.Children.Add(apply);
         row.Children.Add(qtyLabel);
@@ -265,10 +373,10 @@ public partial class MainWindow : Window
 
         return new StackPanel
         {
-            Margin = new Thickness(0, 6, 0, 4),
+            Margin = new Thickness(0, 8, 0, 4),
             Children =
             {
-                new TextBlock { Text = $"{z.Name} · ora {z.Count} LED", FontSize = 12, FontWeight = FontWeights.SemiBold },
+                new TextBlock { Text = $"{z.Name} · ora {z.Count} LED", FontSize = 12, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
                 combo, row
             }
         };
@@ -279,9 +387,10 @@ public partial class MainWindow : Window
         var orgb = _app.Devices.OpenRgb.Status;
         var dl = _app.Devices.DynamicLighting.Status;
         BackendText.Text = $"OpenRGB: {orgb}\nIlluminazione dinamica: {dl}";
-        StatusText.Text = devices.Count == 0
-            ? "Nessun dispositivo controllabile trovato"
-            : $"{devices.Count} dispositivi · {devices.Sum(x => x.LedCount)} LED";
+        int leds = devices.Sum(x => x.LedCount);
+        StatusText.Text = devices.Count == 0 ? "Nessun dispositivo" : $"{devices.Count} dispositivi · {leds} LED";
+        DeviceSummary.Text = devices.Count == 0 ? "Nessun dispositivo controllabile" : $"{devices.Count} collegati · {leds} LED in totale";
+        StatusDot.SetResourceReference(Shape.FillProperty, devices.Count == 0 ? "WarnBrush" : "OkBrush");
     }
 
     private async void Refresh_Click(object sender, RoutedEventArgs e)
@@ -293,6 +402,34 @@ public partial class MainWindow : Window
     }
 
     // ---------- Effetti e colori ----------
+
+    private void BuildEffectButtons()
+    {
+        foreach (var group in Effects.All.GroupBy(e => e.Group))
+        {
+            string glyph = group.Key switch { EffectGroup.Base => "", EffectGroup.Animated => "", _ => "" };
+            var label = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 4, 0, 8) };
+            var ic = Res(new TextBlock { Text = glyph, FontSize = 12, Margin = new Thickness(0, 0, 7, 0) }, TextBlock.ForegroundProperty, "AccentBrush");
+            ic.SetResourceReference(StyleProperty, "Icon");
+            var tx = Res(new TextBlock { Text = Effects.GroupLabel(group.Key).ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold },
+                TextBlock.ForegroundProperty, "MutedBrush");
+            tx.SetResourceReference(TextBlock.FontFamilyProperty, "HeadFont");
+            label.Children.Add(ic);
+            label.Children.Add(tx);
+            EffectGroups.Children.Add(label);
+
+            var wrap = new WrapPanel { Margin = new Thickness(0, 0, 0, 4) };
+            foreach (var fx in group)
+            {
+                var rb = new RadioButton { GroupName = "fx", Content = fx.Label, Tag = fx.Kind.ToString(), ToolTip = fx.Description };
+                rb.SetResourceReference(StyleProperty, "Pill");
+                rb.Checked += Effect_Checked;
+                _effectButtons.Add(rb);
+                wrap.Children.Add(rb);
+            }
+            EffectGroups.Children.Add(wrap);
+        }
+    }
 
     private void Effect_Checked(object sender, RoutedEventArgs e)
     {
@@ -338,6 +475,7 @@ public partial class MainWindow : Window
         _app.NotifySettingsChanged();
     }
 
+    /// <summary>Anteprima, striscia RGB sotto la barra del titolo e bagliore del logo, a ~30 fps.</summary>
     private void RenderPreview()
     {
         double t = _app.Engine.Time;
@@ -352,6 +490,33 @@ public partial class MainWindow : Window
             ((DropShadowEffect)_previewLeds[i].Effect).Color = c;
         }
 
+        // striscia live: campiona l'anteprima; se i LED sono spenti torna al gradiente del tema
+        int r = 0, g = 0, b = 0, max = 0;
+        for (int i = 0; i < LiveStops; i++)
+        {
+            var c = _previewBuf[i * (PreviewCount - 1) / (LiveStops - 1)];
+            _liveBrush.GradientStops[i].Color = Color.FromRgb(c.R, c.G, c.B);
+            r += c.R; g += c.G; b += c.B;
+            max = Math.Max(max, Math.Max(c.R, Math.Max(c.G, c.B)));
+        }
+        if (max < 20)
+        {
+            LiveStrip.SetResourceReference(Border.BackgroundProperty, "AccentGradient");
+            LiveStrip.Opacity = 0.35;
+            _logoGlowBrush.Color = Themes.C(Themes.Current.Accent1);
+        }
+        else
+        {
+            if (!ReferenceEquals(LiveStrip.Background, _liveBrush)) LiveStrip.Background = _liveBrush;
+            LiveStrip.Opacity = 1;
+            var avg = Color.FromRgb((byte)(r / LiveStops), (byte)(g / LiveStops), (byte)(b / LiveStops));
+            // porta il colore medio a piena intensità per un bagliore deciso
+            double k = 255.0 / Math.Max(1, (int)Math.Max(avg.R, Math.Max(avg.G, avg.B)));
+            var glow = Color.FromRgb((byte)Math.Min(255, avg.R * k), (byte)Math.Min(255, avg.G * k), (byte)Math.Min(255, avg.B * k));
+            LiveStripGlow.Color = glow;
+            _logoGlowBrush.Color = glow;
+        }
+
         if (AudioPanel.Visibility == Visibility.Visible)
         {
             double full = Math.Max(0, ((FrameworkElement)AudioLevelBar.Parent).ActualWidth);
@@ -363,34 +528,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // ---------- Effetti e preset ----------
-
-    private readonly System.Collections.Generic.List<RadioButton> _effectButtons = new();
-
-    private void BuildEffectButtons()
-    {
-        foreach (var group in Effects.All.GroupBy(e => e.Group))
-        {
-            EffectGroups.Children.Add(new TextBlock
-            {
-                Text = Effects.GroupLabel(group.Key) + (group.Key == EffectGroup.Music ? "  ♪" : ""),
-                Foreground = (Brush)FindResource("MutedBrush"), FontSize = 11.5, Margin = new Thickness(2, 4, 0, 6)
-            });
-            var wrap = new WrapPanel();
-            foreach (var fx in group)
-            {
-                var rb = new RadioButton
-                {
-                    Style = (Style)FindResource("Pill"), GroupName = "fx", Content = fx.Label,
-                    Tag = fx.Kind.ToString(), ToolTip = fx.Description
-                };
-                rb.Checked += Effect_Checked;
-                _effectButtons.Add(rb);
-                wrap.Children.Add(rb);
-            }
-            EffectGroups.Children.Add(wrap);
-        }
-    }
+    // ---------- Preset ----------
 
     private void RebuildPresetList()
     {
@@ -399,30 +537,35 @@ public partial class MainWindow : Window
         {
             var preset = p;
             bool active = p.Matches(S);
-            var apply = new Button
+            string fg = active ? "OnAccentBrush" : "TextBrush";
+            var apply = Res(new Button
             {
-                Content = p.Name, Padding = new Thickness(12, 5, 8, 5), BorderThickness = new Thickness(0),
-                Background = Brushes.Transparent, ToolTip = $"{Effects.Info(p.Effect).Label} · clic per applicare"
-            };
+                Content = p.Name, Padding = new Thickness(14, 6, 6, 6), BorderThickness = new Thickness(0),
+                Background = Brushes.Transparent, ToolTip = $"{Effects.Info(p.Effect).Label} · clic per applicare",
+                FontWeight = active ? FontWeights.SemiBold : FontWeights.Normal
+            }, ForegroundProperty, fg);
             apply.Click += (_, _) => _app.ApplyPreset(preset);
-            var delete = new Button
+            var delete = Res(new Button
             {
-                Content = "×", Padding = new Thickness(6, 2, 8, 4), BorderThickness = new Thickness(0),
-                Background = Brushes.Transparent, Foreground = (Brush)FindResource("MutedBrush"), ToolTip = "Elimina preset"
-            };
+                Content = "", FontSize = 9, Padding = new Thickness(6, 4, 10, 4), BorderThickness = new Thickness(0),
+                Background = Brushes.Transparent, ToolTip = "Elimina preset", Opacity = 0.7
+            }, ForegroundProperty, fg);
+            delete.SetResourceReference(FontFamilyProperty, "IconFont");
             delete.Click += (_, _) =>
             {
                 if (MessageBox.Show(this, $"Eliminare il preset «{preset.Name}»?", "LED Studio",
                         MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                     _app.DeletePreset(preset);
             };
-            PresetList.Children.Add(new Border
+            var chip = new Border
             {
-                CornerRadius = new CornerRadius(16), Margin = new Thickness(0, 0, 8, 8), BorderThickness = new Thickness(1),
-                BorderBrush = (Brush)FindResource(active ? "AccentBrush" : "BorderBrush"),
-                Background = (Brush)FindResource(active ? "AccentBrush" : "Panel2Brush"),
+                CornerRadius = new CornerRadius(18), Margin = new Thickness(0, 0, 8, 8), BorderThickness = new Thickness(1),
                 Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { apply, delete } }
-            });
+            };
+            chip.SetResourceReference(Border.BorderBrushProperty, active ? "AccentBrush" : "BorderBrush");
+            chip.SetResourceReference(Border.BackgroundProperty, active ? "AccentGradient" : "Panel2Brush");
+            if (active) chip.Effect = new DropShadowEffect { ShadowDepth = 0, BlurRadius = 14, Opacity = 0.55, Color = Themes.C(Themes.Current.Accent1) };
+            PresetList.Children.Add(chip);
         }
     }
 

@@ -60,6 +60,7 @@ public partial class App : Application
         DispatcherUnhandledException += (_, args) => { args.Handled = true; };
 
         Settings = AppSettings.Load();
+        Themes.Apply(Settings.Theme);
         Devices = new DeviceManager(Settings);
         Engine = new EffectEngine(Devices, Settings);
         AutoStart.RefreshPath();

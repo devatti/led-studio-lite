@@ -32,6 +32,9 @@ public sealed class AppSettings
     public string? OpenRgbPath { get; set; }
     public bool LaunchOpenRgb { get; set; } = true;
 
+    /// <summary>Tema dell'interfaccia (id di <c>Themes.All</c>).</summary>
+    public string Theme { get; set; } = "neon";
+
     public bool TrayHintShown { get; set; }
 
     [JsonIgnore] public Rgb Primary => Rgb.TryParseHex(Color1, out var c) ? c : new Rgb(0, 160, 255);

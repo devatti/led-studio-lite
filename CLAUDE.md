@@ -20,8 +20,15 @@ musica), salva preset e gira **in background con icona nella tray**, con
 ## Struttura
 - `src/LedStudio/` — WPF .NET 8 (`net8.0-windows10.0.22621.0`, anche WinForms per `NotifyIcon`).
   - `App.xaml(.cs)` — avvio, istanza singola, stili del tema scuro, salvataggio impostazioni (debounce).
-  - `TrayIcon.cs` — icona nella tray e menu (WinForms, alias `Forms`).
+  - `TrayIcon.cs` — icona nella tray e menu (WinForms, alias `Forms`), colorato col tema (`ThemedColorTable`).
+  - `Themes.cs` — catalogo temi (`AppTheme`) e `Themes.Apply(id)`, che sostituisce a runtime i pennelli
+    (`BgBrush`, `PanelBrush`, `AccentBrush`, `AccentGradient`…) e alza `Changed`. Negli XAML e nel code-behind
+    usare **sempre** `{DynamicResource}` / `SetResourceReference` per i colori, mai `StaticResource` o colori
+    fissi, altrimenti il cambio tema non li aggiorna. Il tema scelto è `AppSettings.Theme`.
+  - `Icons.cs` — glifi Segoe Fluent Icons per effetti e categorie hardware.
   - `MainWindow.xaml(.cs)` — pagine Illuminazione / Hardware rilevato / Impostazioni, anteprima LED, code-behind (niente MVVM).
+    Finestra senza bordo con `WindowChrome` e barra del titolo propria (i pulsanti nella barra hanno
+    `WindowChrome.IsHitTestVisibleInChrome`).
   - `Core/Models.cs` — `Rgb`, `EffectKind`, `ILightDevice`, `DetectedHardware`.
   - `Core/Effects.cs` — catalogo `Effects.All` (nome, gruppo Base/Animati/Musica, colori usati) e `Effects.Render()`,
     puro (impostazioni + tempo + audio), usato sia dal motore sia dall'anteprima. Gli effetti «casuali» usano rumore

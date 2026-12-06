@@ -26,6 +26,10 @@ e può far seguire alle luci il ritmo della musica.
 - **Uscite configurabili**: per hub di ventole (es. Corsair Lighting Node Core) e uscite ARGB della scheda
   madre indichi cosa è collegato (preset per le ventole Corsair LL, QL, SP RGB Elite, HD, ML o numero di
   LED). La configurazione viene ripristinata a ogni avvio.
+- **Interfaccia da setup gaming**: tema scuro con accenti al neon, anteprima LED con riflesso, barra luminosa
+  in alto che segue i colori dei LED in tempo reale e icone per dispositivi ed effetti.
+- **8 temi** selezionabili in *Impostazioni › Tema*, applicati all'istante anche al menu dell'icona:
+  Neon, Inferno, Toxic, Synthwave, Glacier, Oro, Stealth, RGB.
 - **Sempre attivo**: chiudendo la finestra l'app resta nell'area di notifica. Dal menu dell'icona: preset,
   effetti, accendi/spegni, avvio con Windows, esci.
 - **Avvio automatico** all'accesso a Windows, direttamente in background.
@@ -62,4 +66,4 @@ dotnet build src\LedStudio -c Debug        # build di sviluppo
 | `tools/make-icon.ps1` | Genera l'icona dell'app |
 | `build.ps1` | Compila e crea l'installer |
 
-Le impostazioni (effetto, preset, uscite configurate) sono in `%APPDATA%\LedStudio\settings.json`.
+Le impostazioni (effetto, preset, uscite configurate, tema) sono in `%APPDATA%\LedStudio\settings.json`.
