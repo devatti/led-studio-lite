@@ -20,6 +20,9 @@ public sealed class AppSettings
     public double Brightness { get; set; } = 1.0;
     public List<string> DisabledDevices { get; set; } = new();
 
+    /// <summary>LED configurati per le zone ridimensionabili, chiave "<id dispositivo>#<indice zona>".</summary>
+    public Dictionary<string, ZoneConfig> Zones { get; set; } = new();
+
     public string OpenRgbHost { get; set; } = "127.0.0.1";
     public int OpenRgbPort { get; set; } = 6742;
     public string? OpenRgbPath { get; set; }
@@ -33,6 +36,18 @@ public sealed class AppSettings
     public bool IsDisabled(string deviceId)
     {
         lock (DisabledDevices) return DisabledDevices.Contains(deviceId);
+    }
+
+    public static string ZoneKey(string deviceId, int zone) => $"{deviceId}#{zone}";
+
+    public ZoneConfig? GetZone(string deviceId, int zone)
+    {
+        lock (DisabledDevices) return Zones.TryGetValue(ZoneKey(deviceId, zone), out var z) ? z : null;
+    }
+
+    public void SetZone(string deviceId, int zone, ZoneConfig config)
+    {
+        lock (DisabledDevices) Zones[ZoneKey(deviceId, zone)] = config;
     }
 
     public void SetEnabled(string deviceId, bool enabled)
@@ -78,3 +93,6 @@ public sealed class AppSettings
         catch { }
     }
 }
+
+/// <summary>Configurazione di un'uscita: LED totali, più il preset (es. modello di ventola) e la quantità scelti.</summary>
+public sealed record ZoneConfig(int Leds, string? Preset = null, int Quantity = 0);

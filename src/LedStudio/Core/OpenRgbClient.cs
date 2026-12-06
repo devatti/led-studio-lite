@@ -20,6 +20,7 @@ public sealed class OpenRgbClient : IDisposable
     private const uint ReqControllerData = 1;
     private const uint SetClientName = 50;
     private const uint DeviceListUpdated = 100;
+    private const uint ResizeZone = 1000;
     private const uint UpdateLeds = 1050;
     private const uint SetCustomMode = 1100;
 
@@ -85,6 +86,17 @@ public sealed class OpenRgbClient : IDisposable
     {
         await _lock.WaitAsync();
         try { await SendAsync((uint)index, SetCustomMode, Array.Empty<byte>()); }
+        finally { _lock.Release(); }
+    }
+
+    /// <summary>Cambia il numero di LED di una zona ridimensionabile (es. uscite ARGB, canali per ventole).</summary>
+    public async Task ResizeZoneAsync(int index, int zone, int size)
+    {
+        var payload = new byte[8];
+        BitConverter.TryWriteBytes(payload.AsSpan(0, 4), zone);
+        BitConverter.TryWriteBytes(payload.AsSpan(4, 4), size);
+        await _lock.WaitAsync();
+        try { await SendAsync((uint)index, ResizeZone, payload); }
         finally { _lock.Release(); }
     }
 
@@ -168,15 +180,16 @@ public sealed class OpenRgbClient : IDisposable
             p += 4 * nc;
         }
 
-        var zones = new List<(string Name, int Count)>();
+        var zones = new List<OpenRgbZone>();
         int numZones = U16();
         for (int i = 0; i < numZones; i++)
         {
-            string zn = Str(); I32(); U32(); U32();
+            string zn = Str(); I32();
+            uint min = U32(), max = U32();
             uint count = U32();
             int matrixLen = U16();
             p += matrixLen;
-            zones.Add((zn, (int)count));
+            zones.Add(new OpenRgbZone(i, zn, (int)min, (int)max, (int)count));
         }
 
         int numLeds = U16();
@@ -188,8 +201,11 @@ public sealed class OpenRgbClient : IDisposable
 
 public sealed record OpenRgbController(
     int Index, string Name, string Description, string Serial, string Location,
-    int Type, int LedCount, List<(string Name, int Count)> Zones)
+    int Type, int LedCount, List<OpenRgbZone> Zones)
 {
+    /// <summary>Identità stabile: il seriale se c'è (il percorso USB cambia cambiando porta), altrimenti la posizione.</summary>
+    public string Key => string.IsNullOrWhiteSpace(Serial) ? $"{Name}|{Location}" : $"{Name}|{Serial}";
+
     public string TypeName => Type switch
     {
         0 => "Scheda madre", 1 => "RAM", 2 => "Scheda video", 3 => "Dissipatore",
@@ -198,4 +214,10 @@ public sealed record OpenRgbController(
         12 => "Altoparlante", 13 => "Virtuale", 14 => "Archiviazione", 15 => "Case",
         16 => "Microfono", 17 => "Accessorio", 18 => "Keypad", _ => "Dispositivo"
     };
+}
+
+/// <summary>Zona di un controller OpenRGB. Se Min != Max la dimensione è configurabile.</summary>
+public sealed record OpenRgbZone(int Index, string Name, int Min, int Max, int Count)
+{
+    public bool IsResizable => Max > Min;
 }

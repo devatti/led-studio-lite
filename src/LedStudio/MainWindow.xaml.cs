@@ -145,17 +145,28 @@ public partial class MainWindow : Window
 
     // ---------- Dispositivi ----------
 
+    private string _deviceSignature = "";
+
     private void RebuildDeviceList()
     {
         var devices = _app.Devices.Devices;
+        UpdateStatusTexts(devices);
+        // il controllo periodico (ogni 15 s) non deve cancellare un'uscita che l'utente sta configurando
+        var signature = string.Join("|", devices.Select(d => $"{d.Id}:{d.LedCount}:{d.IsAvailable}"));
+        if (signature == _deviceSignature && DeviceList.Children.Count > 0) return;
+        _deviceSignature = signature;
+
         DeviceList.Children.Clear();
         foreach (var d in devices)
         {
             var title = new TextBlock { Text = d.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+            var zones = (d as IZoneConfigurable)?.ConfigurableZones ?? Array.Empty<ZoneInfo>();
+            string ledText = d.LedCount == 0 && zones.Count > 0 ? "LED da configurare" : $"{d.LedCount} LED";
             var sub = new TextBlock
             {
-                Text = $"{d.Kind} · {d.Backend} · {d.LedCount} LED" + (d.IsAvailable ? "" : " · non disponibile"),
-                Foreground = (Brush)FindResource("MutedBrush"), FontSize = 11.5
+                Text = $"{d.Kind} · {d.Backend} · {ledText}" + (d.IsAvailable ? "" : " · non disponibile"),
+                Foreground = (Brush)FindResource(d.LedCount == 0 ? "WarnBrush" : "MutedBrush"), FontSize = 11.5,
+                TextWrapping = TextWrapping.Wrap
             };
             var cb = new CheckBox
             {
@@ -168,14 +179,96 @@ public partial class MainWindow : Window
                 S.SetEnabled((string)cb.Tag, cb.IsChecked == true);
                 _app.NotifySettingsChanged();
             };
+            var card = new StackPanel { Children = { cb } };
+            if (zones.Count > 0)
+            {
+                var editor = new StackPanel { Margin = new Thickness(0, 4, 0, 0) };
+                foreach (var z in zones) editor.Children.Add(BuildZoneEditor(d.Id, z));
+                editor.Children.Add(new TextBlock
+                {
+                    Text = "Indica cosa è collegato a ogni uscita, poi premi Applica.",
+                    Foreground = (Brush)FindResource("MutedBrush"), FontSize = 11, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0)
+                });
+                card.Children.Add(new Expander
+                {
+                    Header = new TextBlock { Text = $"Configura uscite ({zones.Count})", FontSize = 12, Foreground = (Brush)FindResource("AccentBrush") },
+                    Content = editor, IsExpanded = d.LedCount == 0, Margin = new Thickness(22, 6, 0, 0),
+                    Foreground = (Brush)FindResource("TextBrush")
+                });
+            }
             DeviceList.Children.Add(new Border
             {
                 Background = (Brush)FindResource("Panel2Brush"), CornerRadius = new CornerRadius(8),
-                Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 6), Child = cb
+                Padding = new Thickness(10, 8, 10, 8), Margin = new Thickness(0, 0, 0, 6), Child = card
             });
         }
         NoDevicesPanel.Visibility = devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
 
+    /// <summary>Riga di configurazione di un'uscita: tipo (ventola/striscia/LED), quantità, totale LED, Applica.</summary>
+    private FrameworkElement BuildZoneEditor(string deviceId, ZoneInfo z)
+    {
+        var saved = S.GetZone(deviceId, z.Index);
+        var preset = LedPreset.All.FirstOrDefault(p => p.Id == saved?.Preset) ?? LedPreset.All[0];
+        int qty = saved is null ? z.Count : (preset.Id == "custom" ? saved.Leds : saved.Quantity);
+
+        // colore impostato sul TextBlock del modello: lo stile globale (testo chiaro) lo renderebbe invisibile sul fondo chiaro
+        var itemText = new FrameworkElementFactory(typeof(TextBlock));
+        itemText.SetBinding(TextBlock.TextProperty, new System.Windows.Data.Binding(nameof(LedPreset.Label)));
+        itemText.SetValue(TextBlock.ForegroundProperty, Brushes.Black);
+        var combo = new ComboBox { ItemsSource = LedPreset.All, ItemTemplate = new DataTemplate { VisualTree = itemText }, SelectedItem = preset, Margin = new Thickness(0, 3, 0, 3) };
+        var qtyLabel = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Foreground = (Brush)FindResource("MutedBrush"), Margin = new Thickness(0, 0, 6, 0) };
+        var qtyBox = new TextBox { Text = qty.ToString(), Width = 48, Padding = new Thickness(4, 2, 4, 2) };
+        var total = new TextBlock { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(8, 0, 0, 0), Foreground = (Brush)FindResource("MutedBrush") };
+        var apply = new Button { Content = "Applica", Padding = new Thickness(10, 3, 10, 3), HorizontalAlignment = HorizontalAlignment.Right };
+
+        int Leds()
+        {
+            var p = (LedPreset)combo.SelectedItem;
+            int n = int.TryParse(qtyBox.Text, out var v) ? Math.Max(0, v) : 0;
+            return Math.Clamp(n * p.LedsPerUnit, z.Min, z.Max);
+        }
+        void Update()
+        {
+            bool custom = ((LedPreset)combo.SelectedItem).Id == "custom";
+            qtyLabel.Text = custom ? "LED" : "Quantità";
+            total.Text = custom ? $"(max {z.Max})" : $"= {Leds()} LED";
+        }
+        combo.SelectionChanged += (_, _) => Update();
+        qtyBox.TextChanged += (_, _) => Update();
+        apply.Click += async (_, _) =>
+        {
+            var p = (LedPreset)combo.SelectedItem;
+            int n = int.TryParse(qtyBox.Text, out var v) ? Math.Max(0, v) : 0;
+            _app.Devices.OpenRgb.SetZoneConfig(deviceId, z.Index, new ZoneConfig(Leds(), p.Id, n));
+            _app.NotifySettingsChanged();
+            apply.IsEnabled = false;
+            StatusText.Text = "Applicazione configurazione…";
+            try { await Task.Run(_app.Devices.RefreshAsync); }
+            finally { apply.IsEnabled = true; }
+        };
+        Update();
+
+        var row = new DockPanel { Margin = new Thickness(0, 4, 0, 0) };
+        DockPanel.SetDock(apply, Dock.Right);
+        row.Children.Add(apply);
+        row.Children.Add(qtyLabel);
+        row.Children.Add(qtyBox);
+        row.Children.Add(total);
+
+        return new StackPanel
+        {
+            Margin = new Thickness(0, 6, 0, 4),
+            Children =
+            {
+                new TextBlock { Text = $"{z.Name} · ora {z.Count} LED", FontSize = 12, FontWeight = FontWeights.SemiBold },
+                combo, row
+            }
+        };
+    }
+
+    private void UpdateStatusTexts(System.Collections.Generic.IReadOnlyList<ILightDevice> devices)
+    {
         var orgb = _app.Devices.OpenRgb.Status;
         var dl = _app.Devices.DynamicLighting.Status;
         BackendText.Text = $"OpenRGB: {orgb}\nIlluminazione dinamica: {dl}";

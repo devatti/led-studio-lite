@@ -62,8 +62,9 @@ public sealed class OpenRgbBackend : IDisposable
                 var list = new List<ILightDevice>();
                 for (int i = 0; i < count; i++)
                 {
-                    var c = await _client.GetControllerAsync(i);
-                    if (c.LedCount > 0) list.Add(new OpenRgbDevice(this, _client, c));
+                    var c = await ApplySavedZonesAsync(await _client.GetControllerAsync(i));
+                    // i controller con uscite configurabili restano in lista anche a 0 LED, per poterli configurare
+                    if (c.LedCount > 0 || c.Zones.Exists(z => z.IsResizable)) list.Add(new OpenRgbDevice(this, _client, c));
                 }
                 _devices = list;
                 _lastCount = count;
@@ -78,6 +79,34 @@ public sealed class OpenRgbBackend : IDisposable
             Status = "Errore OpenRGB: " + ex.Message;
             return Array.Empty<ILightDevice>();
         }
+    }
+
+    /// <summary>Reimposta in OpenRGB il numero di LED salvato per le zone ridimensionabili.</summary>
+    private async Task<OpenRgbController> ApplySavedZonesAsync(OpenRgbController c)
+    {
+        bool changed = false;
+        foreach (var z in c.Zones)
+        {
+            if (!z.IsResizable) continue;
+            var cfg = _settings.GetZone(OpenRgbDevice.IdFor(c), z.Index);
+            if (cfg is null) continue;
+            int size = Math.Clamp(cfg.Leds, z.Min, z.Max);
+            if (size == z.Count) continue;
+            await _client.ResizeZoneAsync(c.Index, z.Index, size);
+            changed = true;
+        }
+        if (!changed) return c;
+        await Task.Delay(150);
+        return await _client.GetControllerAsync(c.Index);
+    }
+
+    /// <summary>
+    /// Salva i LED di una zona. Va seguito da <see cref="DeviceManager.RefreshAsync"/>, che la applica in OpenRGB.
+    /// </summary>
+    public void SetZoneConfig(string deviceId, int zone, ZoneConfig config)
+    {
+        _settings.SetZone(deviceId, zone, config);
+        _lastCount = -1; // forza la rilettura dei controller al prossimo DiscoverAsync
     }
 
     private bool TryLaunchServer()
@@ -115,7 +144,7 @@ public sealed class OpenRgbBackend : IDisposable
     public void Dispose() => _client.Dispose();
 }
 
-internal sealed class OpenRgbDevice : ILightDevice
+internal sealed class OpenRgbDevice : ILightDevice, IZoneConfigurable
 {
     private readonly OpenRgbBackend _backend;
     private readonly OpenRgbClient _client;
@@ -129,7 +158,12 @@ internal sealed class OpenRgbDevice : ILightDevice
         _c = c;
     }
 
-    public string Id => $"openrgb:{_c.Name}|{_c.Location}|{_c.Serial}";
+    public static string IdFor(OpenRgbController c) => "openrgb:" + c.Key;
+
+    public string Id => IdFor(_c);
+
+    public IReadOnlyList<ZoneInfo> ConfigurableZones =>
+        _c.Zones.FindAll(z => z.IsResizable).ConvertAll(z => new ZoneInfo(z.Index, z.Name, z.Min, z.Max, z.Count));
     public string Name => _c.Name;
     public string Kind => _c.TypeName;
     public string Backend => "OpenRGB";

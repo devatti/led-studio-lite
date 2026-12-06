@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace LedStudio.Core;
@@ -80,3 +81,27 @@ public interface ILightDevice
 
 /// <summary>Hardware individuato sul sistema (anche se non direttamente controllabile).</summary>
 public sealed record DetectedHardware(string Category, string Name, string Vendor, string Note);
+
+/// <summary>Uscita di un controller con numero di LED configurabile (header ARGB, canale ventole...).</summary>
+public sealed record ZoneInfo(int Index, string Name, int Min, int Max, int Count);
+
+/// <summary>Dispositivo con uscite il cui numero di LED va indicato dall'utente.</summary>
+public interface IZoneConfigurable
+{
+    IReadOnlyList<ZoneInfo> ConfigurableZones { get; }
+}
+
+/// <summary>Preset di LED per ventole e strisce comuni.</summary>
+public sealed record LedPreset(string Id, string Label, int LedsPerUnit)
+{
+    public static readonly LedPreset[] All =
+    {
+        new("custom", "LED personalizzati", 1),
+        new("corsair-ll", "Corsair LL120 / LL140 (16 LED)", 16),
+        new("corsair-ql", "Corsair QL120 / QL140 (34 LED)", 34),
+        new("corsair-sp-elite", "Corsair SP RGB Elite (8 LED)", 8),
+        new("corsair-hd", "Corsair HD120 RGB (12 LED)", 12),
+        new("corsair-ml", "Corsair ML RGB / ML PRO RGB (4 LED)", 4),
+        new("corsair-strip", "Corsair striscia Lighting Node (10 LED)", 10),
+    };
+}

@@ -49,6 +49,17 @@ Se `dotnet` non è nel PATH: `C:\Program Files\dotnet\dotnet.exe`. Inno Setup è
 - Dynamic Lighting in background funziona solo se LED Studio è scelto come controller in
   Impostazioni › Personalizzazione › Illuminazione dinamica.
 - `UpdateLeds` di OpenRGB vuole esattamente `LedCount` colori; prima serve `SetCustomMode`.
+- **Zone ridimensionabili** (uscite ARGB della scheda madre, canali di hub come il Corsair Lighting Node Core):
+  OpenRGB le riporta a 0 LED finché non si indica cosa c'è collegato. LED Studio le mostra comunque (pannello
+  «Configura uscite», con i preset in `LedPreset.All`), salva la scelta in `AppSettings.Zones` con chiave
+  `<id dispositivo>#<indice zona>` e la reimposta con `ResizeZone` (pacchetto 1000) a ogni connessione
+  (`OpenRgbBackend.ApplySavedZonesAsync`).
+- L'id dei dispositivi OpenRGB è `openrgb:<nome>|<seriale>` (o `|<posizione>` senza seriale): non usare il
+  percorso HID, che cambia cambiando porta USB.
+- La lista dispositivi nella finestra si ricostruisce solo se cambia la firma (id, LED, disponibilità), per non
+  cancellare l'editor delle uscite durante il controllo periodico ogni 15 s.
+- Nei controlli con fondo chiaro (ComboBox) impostare il colore del testo direttamente nel modello delle voci:
+  lo stile globale implicito dei `TextBlock` (testo chiaro) prevale sulle risorse locali.
 
 ## Verifica
 Non ci sono test automatici. Per verificare: compilare, avviare l'exe, controllare che chiudendo la finestra
