@@ -8,6 +8,7 @@ namespace LedStudio.Core;
 public readonly record struct Rgb(byte R, byte G, byte B)
 {
     public static readonly Rgb Black = new(0, 0, 0);
+    public static readonly Rgb White = new(255, 255, 255);
 
     public static Rgb FromHsv(double h, double s, double v)
     {
@@ -70,12 +71,38 @@ public enum EffectKind
 {
     Static, Breathing, ColorCycle, Rainbow, Wave, Off,
     Gradient, Strobe, Alternate, Scanner, Meteor, Twinkle, Fire, Aurora, RainbowBreathing,
-    MusicPulse, MusicSpectrum, MusicVu, MusicBeatColor, MusicRainbow
+    MusicPulse, MusicSpectrum, MusicVu, MusicBeatColor, MusicRainbow,
+    Police, TheaterChase, DualComet, Plasma, Lava, MatrixRain, Heartbeat, Candle, Storm, Confetti,
+    Sparkle, Ripple, BouncingBalls, Blocks,
+    VuHorizontal, VuVertical, VuCenter, VuStereo, VuColor, Equalizer,
+    SpectrumMirror, BassMidTreble, BeatFlash, MusicFire, BeatRipple, MusicConfetti
+}
+
+/// <summary>Posizione di un LED, 0..1: X da sinistra a destra, Y dall'alto in basso.</summary>
+public readonly record struct LedPos(float X, float Y);
+
+/// <summary>Disposizione dei LED di un dispositivo; <see cref="Is2D"/> se viene da una matrice reale (tastiere).</summary>
+public sealed record LedLayout(LedPos[] Positions, bool Is2D)
+{
+    /// <summary>Disposizione lineare: lungo la striscia X cresce e Y sale (riempire «dal basso» = lungo la striscia).</summary>
+    public static LedLayout Linear(int n)
+    {
+        var p = new LedPos[n];
+        for (int i = 0; i < n; i++)
+        {
+            float x = n == 1 ? 0.5f : (float)i / (n - 1);
+            p[i] = new LedPos(x, 1 - x);
+        }
+        return new LedLayout(p, false);
+    }
 }
 
 /// <summary>Un dispositivo LED controllabile da LED Studio.</summary>
 public interface ILightDevice
 {
+    /// <summary>Disposizione dei LED; null = lineare.</summary>
+    LedLayout? Layout => null;
+
     string Id { get; }
     string Name { get; }
     string Kind { get; }

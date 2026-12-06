@@ -30,8 +30,12 @@ musica), salva preset e gira **in background con icona nella tray**, con
     Finestra senza bordo con `WindowChrome` e barra del titolo propria (i pulsanti nella barra hanno
     `WindowChrome.IsHitTestVisibleInChrome`).
   - `Core/Models.cs` — `Rgb`, `EffectKind`, `ILightDevice`, `DetectedHardware`.
-  - `Core/Effects.cs` — catalogo `Effects.All` (nome, gruppo Base/Animati/Musica, colori usati) e `Effects.Render()`,
-    puro (impostazioni + tempo + audio), usato sia dal motore sia dall'anteprima. Gli effetti «casuali» usano rumore
+  - `Core/Effects.cs` — catalogo `Effects.All` (nome, gruppo Base/Animati/Musica/VU meter, colori usati) e
+    `Effects.Render()`, puro (impostazioni + tempo + audio + `LedLayout` opzionale), usato sia dal motore sia
+    dall'anteprima. `LedLayout` (in `Models.cs`) dà X/Y 0..1 per LED: le tastiere OpenRGB a matrice hanno
+    posizioni reali (`OpenRgbDevice.Layout`, dalla matrix map delle zone), il resto è lineare con X crescente e
+    Y = 1 − X (così «dal basso» e «da sinistra» scorrono lungo la striscia). I VU usano `AudioFrame.Vu/Left/Right`
+    (dB relativi alla media degli ultimi secondi) e `Peak*` (picco con tenuta), non `Level`. Gli effetti «casuali» usano rumore
     deterministico (`Hash`/`Noise`), niente stato per LED. Nuovi effetti: aggiungerli **in fondo** a `EffectKind`
     (i nomi sono salvati in impostazioni e preset) e nel catalogo; finestra e tray si generano dal catalogo.
   - `Core/EffectEngine.cs` — loop a ~30 fps su thread di background; accende `AudioAnalyzer` solo con effetti musicali.

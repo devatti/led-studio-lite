@@ -76,7 +76,7 @@ public sealed class EffectEngine : IDisposable
                 {
                     if (d.LedCount <= 0 || _settings.IsDisabled(d.Id) || !d.IsAvailable) continue;
                     var buf = new Rgb[d.LedCount];
-                    Effects.Render(_settings, t, buf, audio);
+                    Effects.Render(_settings, t, buf, audio, d.Layout);
                     lock (_sent)
                     {
                         if (_sent.TryGetValue(d.Id, out var prev) && now - prev.Tick < 1000

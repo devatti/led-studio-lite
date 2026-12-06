@@ -521,7 +521,7 @@ public partial class MainWindow : Window
     {
         foreach (var group in Effects.All.GroupBy(e => e.Group))
         {
-            string glyph = group.Key switch { EffectGroup.Base => "", EffectGroup.Animated => "", _ => "" };
+            string glyph = group.Key switch { EffectGroup.Base => "", EffectGroup.Animated => "", EffectGroup.Vu => "\uE9E9", _ => "" };
             var label = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(2, 4, 0, 8) };
             var ic = Res(new TextBlock { Text = glyph, FontSize = 12, Margin = new Thickness(0, 0, 7, 0) }, TextBlock.ForegroundProperty, "AccentBrush");
             ic.SetResourceReference(StyleProperty, "Icon");

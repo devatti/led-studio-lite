@@ -186,6 +186,46 @@ internal sealed class OpenRgbDevice : ILightDevice, IZoneConfigurable
 
     public OpenRgbController Controller => _c;
 
+    private LedLayout? _layout;
+
+    /// <summary>
+    /// Disposizione dai dati di OpenRGB: le zone a matrice (tastiere) danno X/Y reali,
+    /// gli altri LED restano in fila.
+    /// </summary>
+    public LedLayout Layout => _layout ??= BuildLayout(_c);
+
+    private static LedLayout BuildLayout(OpenRgbController c)
+    {
+        int n = c.LedCount;
+        var layout = LedLayout.Linear(n);
+        var pos = layout.Positions;
+        bool is2D = false;
+        int start = 0;
+        foreach (var z in c.Zones)
+        {
+            if (z.Matrix is { } map && z.MatrixWidth > 0 && z.MatrixHeight > 0)
+            {
+                // LED che non compaiono nella mappa (celle senza tasto): posizione dedotta dall'ordine per righe
+                for (int k = 0; k < z.Count && start + k < n; k++)
+                    pos[start + k] = new LedPos(
+                        z.MatrixWidth == 1 ? 0.5f : (float)(k % z.MatrixWidth) / (z.MatrixWidth - 1),
+                        z.MatrixHeight == 1 ? 0.5f : Math.Min(1f, (float)(k / z.MatrixWidth) / (z.MatrixHeight - 1)));
+                for (int r = 0; r < z.MatrixHeight; r++)
+                    for (int col = 0; col < z.MatrixWidth; col++)
+                    {
+                        uint idx = map[r * z.MatrixWidth + col];
+                        if (idx == uint.MaxValue || start + idx >= n) continue;
+                        pos[start + idx] = new LedPos(
+                            z.MatrixWidth == 1 ? 0.5f : (float)col / (z.MatrixWidth - 1),
+                            z.MatrixHeight == 1 ? 0.5f : (float)r / (z.MatrixHeight - 1));
+                        is2D = true;
+                    }
+            }
+            start += z.Count;
+        }
+        return layout with { Is2D = is2D };
+    }
+
     /// <summary>Dopo una modalità hardware il prossimo frame deve rimettere la modalità custom.</summary>
     public void ResetCustomMode() => _customModeSet = false;
 

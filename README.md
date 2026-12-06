@@ -13,13 +13,22 @@ e può far seguire alle luci il ritmo della musica.
   tramite l'**Illuminazione dinamica** di Windows 11.
 - **Hardware rilevato**: elenco di scheda madre, GPU, RAM e periferiche USB di produttori RGB, anche quelle
   non ancora controllabili.
-- **20 effetti** con anteprima dal vivo, colori, velocità e luminosità regolabili:
+- **46 effetti** con anteprima dal vivo, colori, velocità e luminosità regolabili:
   - *Base*: Statico, Sfumatura, Respiro, Ciclo colori, Arcobaleno, Spento
-  - *Animati*: Onda, Respiro arcobaleno, Scanner, Meteora, Stelle, Fuoco, Aurora, Alternato, Stroboscopio
-  - *Musica* ♪: Pulsazione, Colore a tempo, Spettro, VU meter, Arcobaleno a ritmo
+  - *Animati*: Onda, Respiro arcobaleno, Scanner, Meteora, Stelle, Fuoco, Aurora, Alternato, Stroboscopio,
+    Sirena polizia, Scintillio, Coriandoli, Inseguimento, Doppia cometa, Palline, Onde concentriche, Plasma,
+    Lava, Pioggia digitale, Temporale, Candela, Battito cardiaco, Blocchi
+  - *Musica* ♪: Pulsazione, Colore a tempo, Spettro, Spettro a specchio, Bassi · medi · alti, Arcobaleno a
+    ritmo, Flash sul battito, Onda sul battito, Fuoco a ritmo, Coriandoli a ritmo
+  - *VU meter* ♪: VU meter, VU orizzontale, VU verticale, VU centrale, VU stereo (sinistro/destro),
+    VU a colori, Equalizzatore — con indicatore di picco
 - **Effetti a tempo di musica**: analizzano l'audio in riproduzione sul PC (musica, giochi, video) senza
   microfono, con rilevamento del battito e spettro a 16 bande. Il guadagno è automatico, quindi funzionano a
-  qualsiasi volume; il cursore «Sensibilità» li rende più o meno reattivi.
+  qualsiasi volume; il cursore «Sensibilità» li rende più o meno reattivi. I VU meter misurano il volume in
+  decibel rispetto alla media degli ultimi secondi, così si muovono anche con la musica molto compressa.
+- **Effetti che conoscono la forma della tastiera**: sulle tastiere a matrice (es. Razer) VU orizzontale e
+  verticale, equalizzatore a colonne, onde e plasma usano la posizione reale dei tasti; su strisce e ventole
+  scorrono lungo i LED.
 - **Preset**: salva effetto, colori, velocità e luminosità con un nome e richiamali con un clic, dalla finestra
   o dal menu dell'icona. Ci sono già alcuni preset pronti (Oceano, Tramonto, Fuoco, Aurora, Party…),
   modificabili ed eliminabili.

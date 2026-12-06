@@ -260,8 +260,21 @@ public sealed class OpenRgbClient : IDisposable
             uint min = U32(), max = U32();
             uint count = U32();
             int matrixLen = U16();
-            p += matrixLen;
-            zones.Add(new OpenRgbZone(i, zn, (int)min, (int)max, (int)count));
+            int end = p + matrixLen;
+            int mh = 0, mw = 0;
+            uint[]? map = null;
+            if (matrixLen >= 8)
+            {
+                // mappa a matrice (tastiere): altezza, larghezza, poi l'indice del LED per ogni cella
+                mh = (int)U32(); mw = (int)U32();
+                if (mh > 0 && mw > 0 && (long)mh * mw * 4 <= matrixLen - 8)
+                {
+                    map = new uint[mh * mw];
+                    for (int k = 0; k < map.Length; k++) map[k] = U32();
+                }
+            }
+            p = end;
+            zones.Add(new OpenRgbZone(i, zn, (int)min, (int)max, (int)count) { Matrix = map, MatrixWidth = mw, MatrixHeight = mh });
         }
 
         int numLeds = U16();
@@ -292,6 +305,11 @@ public sealed record OpenRgbController(
 public sealed record OpenRgbZone(int Index, string Name, int Min, int Max, int Count)
 {
     public bool IsResizable => Max > Min;
+
+    /// <summary>Indici dei LED (relativi alla zona) per riga; 0xFFFFFFFF = cella vuota. Null se la zona non è a matrice.</summary>
+    public uint[]? Matrix { get; init; }
+    public int MatrixWidth { get; init; }
+    public int MatrixHeight { get; init; }
 }
 
 /// <summary>Modalità hardware di un controller OpenRGB (luminosità solo dal protocollo 3).</summary>

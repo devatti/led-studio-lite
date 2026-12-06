@@ -20,6 +20,15 @@ public sealed class AudioFrame
     public static readonly AudioFrame Silent = new();
 
     public float Level { get; init; }
+    /// <summary>Livello per i VU meter: decibel rispetto alla media recente (0,5 = volume medio), più dinamico di <see cref="Level"/>.</summary>
+    public float Vu { get; init; }
+    /// <summary>Livello VU dei canali sinistro e destro (uguali con audio mono).</summary>
+    public float Left { get; init; }
+    public float Right { get; init; }
+    /// <summary>Picchi con tenuta: restano fermi un attimo e poi ricadono (per i VU meter).</summary>
+    public float Peak { get; init; }
+    public float PeakLeft { get; init; }
+    public float PeakRight { get; init; }
     public float Bass { get; init; }
     public float Mid { get; init; }
     public float Treble { get; init; }
@@ -53,6 +62,11 @@ public sealed class AudioAnalyzer : IDisposable
     private int _ringPos;
     private float _level, _levelPeak = 0.05f;
     private float _bassAvg;
+    private double _accL, _accR;
+    private int _accN;
+    private float _vu, _left, _right;
+    private double _vuAvgDb = double.NaN;
+    private readonly PeakHold _peak = new(), _peakL = new(), _peakR = new();
     private double _lastBeat = -100, _flow, _lastAnalysis;
     private int _beatCount;
     private WasapiLoopbackCapture? _capture;
@@ -156,6 +170,9 @@ public sealed class AudioAnalyzer : IDisposable
             {
                 float sum = 0;
                 for (int ch = 0; ch < channels; ch++) sum += BitConverter.ToSingle(e.Buffer, (f * channels + ch) * 4);
+                float l = BitConverter.ToSingle(e.Buffer, f * channels * 4);
+                float r = channels > 1 ? BitConverter.ToSingle(e.Buffer, (f * channels + 1) * 4) : l;
+                PushStereo(l, r);
                 Push(sum / channels);
             }
         }
@@ -166,6 +183,9 @@ public sealed class AudioAnalyzer : IDisposable
             {
                 float sum = 0;
                 for (int ch = 0; ch < channels; ch++) sum += BitConverter.ToInt16(e.Buffer, (f * channels + ch) * 2) / 32768f;
+                float l = BitConverter.ToInt16(e.Buffer, f * channels * 2) / 32768f;
+                float r = channels > 1 ? BitConverter.ToInt16(e.Buffer, (f * channels + 1) * 2) / 32768f : l;
+                PushStereo(l, r);
                 Push(sum / channels);
             }
         }
@@ -176,6 +196,13 @@ public sealed class AudioAnalyzer : IDisposable
         double dt = Math.Min(0.1, now - _lastAnalysis);
         _lastAnalysis = now;
         Analyze(now, dt, fmt.SampleRate);
+    }
+
+    private void PushStereo(float l, float r)
+    {
+        _accL += l * l;
+        _accR += r * r;
+        _accN++;
     }
 
     private void Push(float sample)
@@ -229,14 +256,58 @@ public sealed class AudioAnalyzer : IDisposable
         _bassAvg = _bassAvg * 0.94f + bassNow * 0.06f;
         _flow += dt * (0.15 + 1.6 * _level);
 
+        // VU meter: RMS breve (campioni dall'ultima analisi) in decibel rispetto alla media degli ultimi
+        // secondi. La musica di oggi è molto compressa (pochi dB di escursione): così il volume medio sta a
+        // metà barra e i colpi la riempiono, invece di restare sempre in cima.
+        if (_accN > 0)
+        {
+            double rl = Math.Sqrt(_accL / _accN), rr = Math.Sqrt(_accR / _accN);
+            double rm = Math.Sqrt((_accL + _accR) / (2.0 * _accN));
+            _accL = _accR = 0;
+            _accN = 0;
+            if (rm < 0.0005)
+            {
+                _vuAvgDb = double.NaN; // silenzio: alla ripresa la media riparte dal nuovo livello
+                _vu = _left = _right = Math.Max(0, _vu - (float)dt * 1.6f);
+            }
+            else
+            {
+                double db = 20 * Math.Log10(rm);
+                _vuAvgDb = double.IsNaN(_vuAvgDb) ? db : _vuAvgDb + (db - _vuAvgDb) * Math.Min(1, dt / 3.0);
+                float Rel(double v) => v < 0.0005 ? 0 : (float)Math.Clamp(0.45 + (20 * Math.Log10(v) - _vuAvgDb) / 10, 0, 1);
+                float Smooth(float cur, float v) => v > cur ? v * 0.7f + cur * 0.3f : Math.Max(v, cur - (float)dt * 1.8f);
+                _vu = Smooth(_vu, Rel(rm));
+                _left = Smooth(_left, Rel(rl));
+                _right = Smooth(_right, Rel(rr));
+            }
+        }
+        _peak.Update(_vu, now, dt);
+        _peakL.Update(_left, now, dt);
+        _peakR.Update(_right, now, dt);
+
         float Avg(int a, int b) { float s = 0; for (int i = a; i < b; i++) s += _bands[i]; return s / (b - a); }
         _frame = new AudioFrame
         {
             Level = _level,
+            Vu = _vu, Left = _left, Right = _right,
+            Peak = _peak.Value, PeakLeft = _peakL.Value, PeakRight = _peakR.Value,
             Bass = Avg(0, 4), Mid = Avg(4, 10), Treble = Avg(10, 16),
             Bands = (float[])_bands.Clone(),
             LastBeat = _lastBeat, BeatCount = _beatCount, Flow = _flow
         };
+    }
+
+    /// <summary>Picco con tenuta: sale subito, resta fermo 0,6 s, poi ricade lentamente.</summary>
+    private sealed class PeakHold
+    {
+        private double _since;
+        public float Value { get; private set; }
+
+        public void Update(float level, double now, double dt)
+        {
+            if (level >= Value) { Value = level; _since = now; }
+            else if (now - _since > 0.6) Value = Math.Max(level, Value - (float)(dt * 0.8));
+        }
     }
 
     /// <summary>FFT radix-2 in place.</summary>
