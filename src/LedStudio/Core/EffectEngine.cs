@@ -15,9 +15,9 @@ public sealed class EffectEngine : IDisposable
 {
     private readonly DeviceManager _devices;
     private readonly AppSettings _settings;
-    private readonly Stopwatch _clock = Stopwatch.StartNew();
     private readonly Dictionary<string, (Rgb[] Colors, long Tick)> _sent = new();
     private CancellationTokenSource? _cts;
+    private double _audioRetryAt;
 
     public EffectEngine(DeviceManager devices, AppSettings settings)
     {
@@ -25,7 +25,10 @@ public sealed class EffectEngine : IDisposable
         _settings = settings;
     }
 
-    public double Time => _clock.Elapsed.TotalSeconds;
+    public double Time => AppClock.Now;
+
+    /// <summary>Analisi audio per gli effetti musicali: attiva solo quando l'effetto corrente la usa.</summary>
+    public AudioAnalyzer Audio { get; } = new();
 
     public void Start()
     {
@@ -55,13 +58,21 @@ public sealed class EffectEngine : IDisposable
             while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
             {
                 double t = Time;
+                bool music = Effects.Info(_settings.Effect).IsMusic;
+                if (!music && Audio.IsRunning) Audio.Stop();
+                if (music && !Audio.IsRunning && t >= _audioRetryAt)
+                {
+                    Audio.Start();
+                    if (!Audio.IsRunning) _audioRetryAt = t + 5; // nessuna uscita audio: riprova fra 5 s
+                }
+                var audio = music ? Audio.Current : AudioFrame.Silent;
                 long now = Environment.TickCount64;
                 var tasks = new List<Task>();
                 foreach (var d in _devices.Devices)
                 {
                     if (d.LedCount <= 0 || _settings.IsDisabled(d.Id) || !d.IsAvailable) continue;
                     var buf = new Rgb[d.LedCount];
-                    Render(_settings, t, buf);
+                    Effects.Render(_settings, t, buf, audio);
                     lock (_sent)
                     {
                         if (_sent.TryGetValue(d.Id, out var prev) && now - prev.Tick < 1000
@@ -82,47 +93,9 @@ public sealed class EffectEngine : IDisposable
         catch { /* dispositivo scollegato: il DeviceManager lo ritroverà al prossimo controllo */ }
     }
 
-    /// <summary>Calcola un frame dell'effetto corrente. Usato sia per i dispositivi sia per l'anteprima.</summary>
-    public static void Render(AppSettings s, double t, Span<Rgb> o)
+    public void Dispose()
     {
-        int n = o.Length;
-        if (n == 0) return;
-        Rgb c1 = s.Primary, c2 = s.Secondary;
-        double hz = 0.05 + Math.Clamp(s.Speed, 0, 1) * 0.95; // cicli al secondo
-        switch (s.Effect)
-        {
-            case EffectKind.Static:
-                o.Fill(c1);
-                break;
-            case EffectKind.Breathing:
-            {
-                double f = 0.5 - 0.5 * Math.Cos(2 * Math.PI * t * hz * 0.6);
-                o.Fill(c1.Scale(0.03 + 0.97 * f * f));
-                break;
-            }
-            case EffectKind.ColorCycle:
-                o.Fill(Rgb.FromHsv(t * hz * 90, 1, 1));
-                break;
-            case EffectKind.Rainbow:
-            {
-                double span = Math.Max(n, 12);
-                for (int i = 0; i < n; i++) o[i] = Rgb.FromHsv(t * hz * 180 + i * 360.0 / span, 1, 1);
-                break;
-            }
-            case EffectKind.Wave:
-            {
-                double span = Math.Max(n, 12);
-                for (int i = 0; i < n; i++)
-                    o[i] = Rgb.Lerp(c1, c2, 0.5 + 0.5 * Math.Sin(2 * Math.PI * (i / span - t * hz)));
-                break;
-            }
-            default:
-                o.Fill(Rgb.Black);
-                break;
-        }
-        double br = Math.Clamp(s.Brightness, 0, 1);
-        if (br < 1) for (int i = 0; i < n; i++) o[i] = o[i].Scale(br);
+        Stop();
+        Audio.Dispose();
     }
-
-    public void Dispose() => Stop();
 }

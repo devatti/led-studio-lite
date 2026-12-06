@@ -1,0 +1,65 @@
+# LED Studio
+
+App per Windows che gestisce i LED RGB del PC (scheda madre, RAM, scheda video, ventole, tastiera, mouse)
+da un'unica finestra. Gira in background con un'icona nell'area di notifica, parte da sola all'accesso
+e può far seguire alle luci il ritmo della musica.
+
+![LED Studio](docs/screenshot.png)
+
+## Funzioni
+
+- **Rilevamento dei dispositivi** tramite [OpenRGB](https://openrgb.org) (centinaia di dispositivi: ASUS Aura,
+  MSI Mystic Light, Gigabyte RGB Fusion, ASRock Polychrome, Corsair, Razer, Logitech, SteelSeries…) e
+  tramite l'**Illuminazione dinamica** di Windows 11.
+- **Hardware rilevato**: elenco di scheda madre, GPU, RAM e periferiche USB di produttori RGB, anche quelle
+  non ancora controllabili.
+- **20 effetti** con anteprima dal vivo, colori, velocità e luminosità regolabili:
+  - *Base*: Statico, Sfumatura, Respiro, Ciclo colori, Arcobaleno, Spento
+  - *Animati*: Onda, Respiro arcobaleno, Scanner, Meteora, Stelle, Fuoco, Aurora, Alternato, Stroboscopio
+  - *Musica* ♪: Pulsazione, Colore a tempo, Spettro, VU meter, Arcobaleno a ritmo
+- **Effetti a tempo di musica**: analizzano l'audio in riproduzione sul PC (musica, giochi, video) senza
+  microfono, con rilevamento del battito e spettro a 16 bande. Il guadagno è automatico, quindi funzionano a
+  qualsiasi volume; il cursore «Sensibilità» li rende più o meno reattivi.
+- **Preset**: salva effetto, colori, velocità e luminosità con un nome e richiamali con un clic, dalla finestra
+  o dal menu dell'icona. Ci sono già alcuni preset pronti (Oceano, Tramonto, Fuoco, Aurora, Party…),
+  modificabili ed eliminabili.
+- **Uscite configurabili**: per hub di ventole (es. Corsair Lighting Node Core) e uscite ARGB della scheda
+  madre indichi cosa è collegato (preset per le ventole Corsair LL, QL, SP RGB Elite, HD, ML o numero di
+  LED). La configurazione viene ripristinata a ogni avvio.
+- **Sempre attivo**: chiudendo la finestra l'app resta nell'area di notifica. Dal menu dell'icona: preset,
+  effetti, accendi/spegni, avvio con Windows, esci.
+- **Avvio automatico** all'accesso a Windows, direttamente in background.
+
+## Installazione
+
+1. Scarica ed esegui `LedStudio-Setup-<versione>.exe` (non serve installare .NET).
+2. Per controllare scheda madre, RAM, GPU e ventole installa anche [OpenRGB](https://openrgb.org):
+   LED Studio lo trova e lo avvia da solo. Per RAM e RGB della scheda madre OpenRGB deve girare
+   **come amministratore**.
+3. Per le periferiche compatibili con l'Illuminazione dinamica di Windows 11 non serve altro. Perché
+   LED Studio le controlli anche in background, sceglilo come app di controllo in
+   *Impostazioni › Personalizzazione › Illuminazione dinamica*.
+
+Se un altro software RGB (iCUE, Synapse, Armoury Crate…) è attivo, può contendersi il controllo dei LED.
+
+## Compilare dal codice
+
+Requisiti: Windows 10/11, [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0) e, per l'installer,
+[Inno Setup 6](https://jrsoftware.org/isinfo.php).
+
+```powershell
+dotnet build src\LedStudio -c Debug        # build di sviluppo
+.\build.ps1 -Version 1.0.0                 # publish self-contained + installer in dist\
+```
+
+## Struttura del progetto
+
+| Percorso | Contenuto |
+|---|---|
+| `src/LedStudio/` | App WPF .NET 8: finestra, icona nella tray, avvio |
+| `src/LedStudio/Core/` | Backend OpenRGB e Illuminazione dinamica, effetti, analisi audio, impostazioni |
+| `installer/` | Script Inno Setup |
+| `tools/make-icon.ps1` | Genera l'icona dell'app |
+| `build.ps1` | Compila e crea l'installer |
+
+Le impostazioni (effetto, preset, uscite configurate) sono in `%APPDATA%\LedStudio\settings.json`.

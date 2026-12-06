@@ -27,7 +27,7 @@ public partial class MainWindow : Window
     private bool _syncing;
     private bool _hardwareScanned;
 
-    private static readonly string[] Presets =
+    private static readonly string[] ColorPresets =
     {
         "#FF0000", "#FF5A00", "#FFB400", "#FFFF00", "#7CFF00", "#00FF40", "#00FFC8",
         "#00C8FF", "#0060FF", "#3C00FF", "#9000FF", "#FF00D0", "#FF0070", "#FFFFFF",
@@ -48,7 +48,7 @@ public partial class MainWindow : Window
             _previewLeds[i] = e;
             PreviewLeds.Items.Add(e);
         }
-        foreach (var hex in Presets)
+        foreach (var hex in ColorPresets)
         {
             Rgb.TryParseHex(hex, out var c);
             var b = new Button
@@ -59,6 +59,8 @@ public partial class MainWindow : Window
             b.Click += Preset_Click;
             PresetPanel.Children.Add(b);
         }
+
+        BuildEffectButtons();
 
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
         VersionText.Text = $"LED Studio {ver?.ToString(3)} · impostazioni in {AppSettings.Folder}";
@@ -104,8 +106,13 @@ public partial class MainWindow : Window
         _syncing = true;
         try
         {
-            foreach (RadioButton rb in EffectPanel.Children)
+            var info = Effects.Info(S.Effect);
+            foreach (var rb in _effectButtons)
                 rb.IsChecked = (string)rb.Tag == S.Effect.ToString();
+            EffectDescription.Text = info.Description;
+            SpeedLabel.Text = info.IsMusic ? "Sensibilità" : "Velocità";
+            AudioPanel.Visibility = info.IsMusic ? Visibility.Visible : Visibility.Collapsed;
+            RebuildPresetList();
             SpeedSlider.Value = S.Speed;
             BrightSlider.Value = S.Brightness;
             SpeedText.Text = $"{S.Speed * 100:0}%";
@@ -116,10 +123,9 @@ public partial class MainWindow : Window
             if (sat > 0.001) HueSlider.Value = h;
             SatSlider.Value = sat;
             if (!HexBox.IsKeyboardFocusWithin) HexBox.Text = EditedColor.ToHex();
-            bool usesColor = S.Effect is EffectKind.Static or EffectKind.Breathing or EffectKind.Wave;
-            ColorSection.Opacity = usesColor ? 1 : 0.45;
-            EditColor2.Visibility = S.Effect == EffectKind.Wave ? Visibility.Visible : Visibility.Collapsed;
-            if (S.Effect != EffectKind.Wave && EditColor2.IsChecked == true) EditColor1.IsChecked = true;
+            ColorSection.Opacity = info.UsesColor1 || info.UsesColor2 ? 1 : 0.45;
+            EditColor2.Visibility = info.UsesColor2 ? Visibility.Visible : Visibility.Collapsed;
+            if (!info.UsesColor2 && EditColor2.IsChecked == true) EditColor1.IsChecked = true;
             PowerButton.Content = S.Effect == EffectKind.Off ? "Accendi LED" : "Spegni LED";
 
             AutoStartBox.IsChecked = AutoStart.IsEnabled;
@@ -139,7 +145,8 @@ public partial class MainWindow : Window
     {
         if (EditingSecond) S.Color2 = c.ToHex(); else S.Color1 = c.ToHex();
         // scegliere un colore con un effetto che non lo usa passa a "Statico"
-        if (S.Effect is EffectKind.Rainbow or EffectKind.ColorCycle or EffectKind.Off) S.Effect = EffectKind.Static;
+        var fx = Effects.Info(S.Effect);
+        if (!fx.UsesColor1 && !fx.UsesColor2) S.Effect = EffectKind.Static;
         _app.NotifySettingsChanged();
     }
 
@@ -333,7 +340,10 @@ public partial class MainWindow : Window
 
     private void RenderPreview()
     {
-        EffectEngine.Render(S, _app.Engine.Time, _previewBuf);
+        double t = _app.Engine.Time;
+        var audioAn = _app.Engine.Audio;
+        var audio = audioAn.IsRunning ? audioAn.Current : AudioFrame.Silent;
+        Effects.Render(S, t, _previewBuf, audio);
         for (int i = 0; i < PreviewCount; i++)
         {
             var c = ToColor(_previewBuf[i]);
@@ -341,6 +351,103 @@ public partial class MainWindow : Window
             _previewLeds[i].Fill = new SolidColorBrush(c);
             ((DropShadowEffect)_previewLeds[i].Effect).Color = c;
         }
+
+        if (AudioPanel.Visibility == Visibility.Visible)
+        {
+            double full = Math.Max(0, ((FrameworkElement)AudioLevelBar.Parent).ActualWidth);
+            AudioLevelBar.Width = full * Math.Clamp(audio.Level, 0, 1);
+            BeatDot.Opacity = 0.15 + 0.85 * audio.BeatEnvelope(t);
+            AudioStatus.Text = audioAn.IsRunning
+                ? $"{audioAn.Status} · usa l'audio in riproduzione sul PC, senza microfono"
+                : audioAn.Status == "Non attiva" ? "Avvio della cattura audio…" : audioAn.Status;
+        }
+    }
+
+    // ---------- Effetti e preset ----------
+
+    private readonly System.Collections.Generic.List<RadioButton> _effectButtons = new();
+
+    private void BuildEffectButtons()
+    {
+        foreach (var group in Effects.All.GroupBy(e => e.Group))
+        {
+            EffectGroups.Children.Add(new TextBlock
+            {
+                Text = Effects.GroupLabel(group.Key) + (group.Key == EffectGroup.Music ? "  ♪" : ""),
+                Foreground = (Brush)FindResource("MutedBrush"), FontSize = 11.5, Margin = new Thickness(2, 4, 0, 6)
+            });
+            var wrap = new WrapPanel();
+            foreach (var fx in group)
+            {
+                var rb = new RadioButton
+                {
+                    Style = (Style)FindResource("Pill"), GroupName = "fx", Content = fx.Label,
+                    Tag = fx.Kind.ToString(), ToolTip = fx.Description
+                };
+                rb.Checked += Effect_Checked;
+                _effectButtons.Add(rb);
+                wrap.Children.Add(rb);
+            }
+            EffectGroups.Children.Add(wrap);
+        }
+    }
+
+    private void RebuildPresetList()
+    {
+        PresetList.Children.Clear();
+        foreach (var p in S.Presets)
+        {
+            var preset = p;
+            bool active = p.Matches(S);
+            var apply = new Button
+            {
+                Content = p.Name, Padding = new Thickness(12, 5, 8, 5), BorderThickness = new Thickness(0),
+                Background = Brushes.Transparent, ToolTip = $"{Effects.Info(p.Effect).Label} · clic per applicare"
+            };
+            apply.Click += (_, _) => _app.ApplyPreset(preset);
+            var delete = new Button
+            {
+                Content = "×", Padding = new Thickness(6, 2, 8, 4), BorderThickness = new Thickness(0),
+                Background = Brushes.Transparent, Foreground = (Brush)FindResource("MutedBrush"), ToolTip = "Elimina preset"
+            };
+            delete.Click += (_, _) =>
+            {
+                if (MessageBox.Show(this, $"Eliminare il preset «{preset.Name}»?", "LED Studio",
+                        MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+                    _app.DeletePreset(preset);
+            };
+            PresetList.Children.Add(new Border
+            {
+                CornerRadius = new CornerRadius(16), Margin = new Thickness(0, 0, 8, 8), BorderThickness = new Thickness(1),
+                BorderBrush = (Brush)FindResource(active ? "AccentBrush" : "BorderBrush"),
+                Background = (Brush)FindResource(active ? "AccentBrush" : "Panel2Brush"),
+                Child = new StackPanel { Orientation = Orientation.Horizontal, Children = { apply, delete } }
+            });
+        }
+    }
+
+    private void SavePreset_Click(object sender, RoutedEventArgs e)
+    {
+        var name = PresetNameBox.Text.Trim();
+        if (name.Length == 0)
+        {
+            PresetNameBox.Focus();
+            PresetNameBox.ToolTip = "Scrivi un nome per il preset";
+            return;
+        }
+        bool exists = S.Presets.Exists(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (exists && MessageBox.Show(this, $"Il preset «{name}» esiste già. Sovrascriverlo con le impostazioni attuali?",
+                "LED Studio", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        _app.SavePreset(name);
+        PresetNameBox.Text = "";
+    }
+
+    private void PresetNameBox_TextChanged(object sender, TextChangedEventArgs e) =>
+        PresetNameHint.Visibility = PresetNameBox.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    private void PresetNameBox_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) SavePreset_Click(sender, e);
     }
 
     // ---------- Navigazione e pagine ----------

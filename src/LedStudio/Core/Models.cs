@@ -65,7 +65,13 @@ public readonly record struct Rgb(byte R, byte G, byte B)
     }
 }
 
-public enum EffectKind { Static, Breathing, ColorCycle, Rainbow, Wave, Off }
+/// <summary>Effetti disponibili. Aggiungere solo in fondo: i nomi sono salvati nelle impostazioni e nei preset.</summary>
+public enum EffectKind
+{
+    Static, Breathing, ColorCycle, Rainbow, Wave, Off,
+    Gradient, Strobe, Alternate, Scanner, Meteor, Twinkle, Fire, Aurora, RainbowBreathing,
+    MusicPulse, MusicSpectrum, MusicVu, MusicBeatColor, MusicRainbow
+}
 
 /// <summary>Un dispositivo LED controllabile da LED Studio.</summary>
 public interface ILightDevice

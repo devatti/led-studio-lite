@@ -1,7 +1,7 @@
 # LED Studio
 
-App desktop Windows per gestire i LED RGB del PC. Rileva l'hardware, applica effetti (statico, respiro,
-ciclo colori, arcobaleno, onda, spento) e gira **in background con icona nella tray**, con
+App desktop Windows per gestire i LED RGB del PC. Rileva l'hardware, applica 20 effetti (base, animati e a tempo di
+musica), salva preset e gira **in background con icona nella tray**, con
 **avvio automatico all'accesso**. Interfaccia e testi in **italiano**.
 
 ## Requisiti fondamentali (non regredire)
@@ -13,6 +13,9 @@ ciclo colori, arcobaleno, onda, spento) e gira **in background con icona nella t
   checkbox in Impostazioni e voce nella tray) sia l'installer (task `autostart`): nome e formato devono restare uguali.
 - **Istanza singola**: mutex `Local\LedStudio.SingleInstance`; una seconda istanza segnala l'evento
   `Local\LedStudio.Show` e la prima mostra la finestra.
+- **README sempre aggiornato**: `README.md` è la pagina del progetto su GitHub. Dopo ogni modifica che cambia
+  funzioni, effetti, installazione o comandi, aggiornarlo nello stesso commit, e aggiornare anche lo screenshot
+  `docs/screenshot.png` se l'interfaccia cambia in modo visibile.
 
 ## Struttura
 - `src/LedStudio/` — WPF .NET 8 (`net8.0-windows10.0.22621.0`, anche WinForms per `NotifyIcon`).
@@ -20,14 +23,22 @@ ciclo colori, arcobaleno, onda, spento) e gira **in background con icona nella t
   - `TrayIcon.cs` — icona nella tray e menu (WinForms, alias `Forms`).
   - `MainWindow.xaml(.cs)` — pagine Illuminazione / Hardware rilevato / Impostazioni, anteprima LED, code-behind (niente MVVM).
   - `Core/Models.cs` — `Rgb`, `EffectKind`, `ILightDevice`, `DetectedHardware`.
-  - `Core/EffectEngine.cs` — loop a ~30 fps su thread di background; `Render()` è puro e usato anche dall'anteprima.
+  - `Core/Effects.cs` — catalogo `Effects.All` (nome, gruppo Base/Animati/Musica, colori usati) e `Effects.Render()`,
+    puro (impostazioni + tempo + audio), usato sia dal motore sia dall'anteprima. Gli effetti «casuali» usano rumore
+    deterministico (`Hash`/`Noise`), niente stato per LED. Nuovi effetti: aggiungerli **in fondo** a `EffectKind`
+    (i nomi sono salvati in impostazioni e preset) e nel catalogo; finestra e tray si generano dal catalogo.
+  - `Core/EffectEngine.cs` — loop a ~30 fps su thread di background; accende `AudioAnalyzer` solo con effetti musicali.
+  - `Core/AudioAnalyzer.cs` — cattura WASAPI loopback (NAudio.Wasapi) dell'uscita predefinita, FFT 1024, 16 bande
+    logaritmiche, livello e battiti con guadagno automatico; `AppClock` è l'orologio comune con gli effetti.
+    Senza audio in riproduzione WASAPI non manda pacchetti: `Current` torna a zero dopo 0,25 s.
   - `Core/DeviceManager.cs` — unisce i backend, ricontrolla ogni 15 s (riconnessione OpenRGB, hot-plug).
   - `Core/OpenRgbClient.cs` + `OpenRgbBackend.cs` — protocollo SDK OpenRGB (TCP 6742, versione protocollo 0);
     il backend avvia `OpenRGB.exe --server --startminimized` se trovato.
   - `Core/DynamicLightingBackend.cs` — Windows 11 Illuminazione dinamica (`Windows.Devices.Lights.LampArray`).
     `LampArray.IsAvailable` non esiste nell'SDK 22621: usare `IsEnabled`.
   - `Core/HardwareScanner.cs` — WMI (scheda madre, GPU, RAM, USB per VID di produttori RGB), solo informativo.
-  - `Core/AppSettings.cs` — JSON in `%APPDATA%\LedStudio\settings.json`.
+  - `Core/AppSettings.cs` — JSON in `%APPDATA%\LedStudio\settings.json`; preset (`LightPreset`) con i predefiniti
+    inseriti una sola volta (`PresetsSeeded`).
 - `tools/make-icon.ps1` — rigenera `Assets/LedStudio.ico` (multi-risoluzione) e `LedStudio.png`.
 - `installer/LedStudio.iss` — Inno Setup 6, installazione per utente (`PrivilegesRequired=lowest`).
 - `build.ps1` — publish self-contained win-x64 in `publish/` + installer in `dist/`.

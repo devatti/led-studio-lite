@@ -105,6 +105,29 @@ public partial class App : Application
         NotifySettingsChanged();
     }
 
+    public void ApplyPreset(LightPreset preset)
+    {
+        preset.ApplyTo(Settings);
+        NotifySettingsChanged();
+    }
+
+    /// <summary>Salva le impostazioni correnti come preset; con lo stesso nome lo sovrascrive.</summary>
+    public void SavePreset(string name)
+    {
+        name = name.Trim();
+        if (name.Length == 0) return;
+        var preset = LightPreset.From(Settings, name);
+        int i = Settings.Presets.FindIndex(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+        if (i >= 0) Settings.Presets[i] = preset; else Settings.Presets.Add(preset);
+        NotifySettingsChanged();
+    }
+
+    public void DeletePreset(LightPreset preset)
+    {
+        Settings.Presets.Remove(preset);
+        NotifySettingsChanged();
+    }
+
     public void ToggleLights() =>
         SetEffect(Settings.Effect == EffectKind.Off ? Settings.LastOnEffect : EffectKind.Off);
 
