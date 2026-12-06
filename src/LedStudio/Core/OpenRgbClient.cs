@@ -23,6 +23,14 @@ public sealed class OpenRgbClient : IDisposable
     private const uint ResizeZone = 1000;
     private const uint UpdateLeds = 1050;
     private const uint SetCustomMode = 1100;
+    private const uint UpdateMode = 1101;
+    private const uint SaveMode = 1102;
+    private const uint ReqProtocolVersion = 40;
+    /// <summary>Versione massima usata: la 3 aggiunge la luminosità delle modalità (richiesta per cambiarle) e SaveMode.</summary>
+    private const uint MaxProtocol = 3;
+
+    /// <summary>Versione di protocollo concordata con il server (0 con server vecchi).</summary>
+    public uint Protocol { get; private set; }
 
     private TcpClient? _tcp;
     private NetworkStream? _stream;
@@ -32,6 +40,13 @@ public sealed class OpenRgbClient : IDisposable
 
     public async Task<bool> ConnectAsync(string host, int port, int timeoutMs = 700)
     {
+        // prima si prova a concordare il protocollo 3; i server vecchi non rispondono: si riconnette col protocollo 0
+        if (await TryConnectAsync(host, port, timeoutMs, negotiate: true)) return true;
+        return await TryConnectAsync(host, port, timeoutMs, negotiate: false);
+    }
+
+    private async Task<bool> TryConnectAsync(string host, int port, int timeoutMs, bool negotiate)
+    {
         Disconnect();
         try
         {
@@ -40,6 +55,13 @@ public sealed class OpenRgbClient : IDisposable
             await tcp.ConnectAsync(host, port, cts.Token);
             _tcp = tcp;
             _stream = tcp.GetStream();
+            Protocol = 0;
+            if (negotiate)
+            {
+                await SendAsync(0, ReqProtocolVersion, BitConverter.GetBytes(MaxProtocol));
+                var reply = await ReadReplyAsync(ReqProtocolVersion, 1000);
+                Protocol = Math.Min(MaxProtocol, BitConverter.ToUInt32(reply, 0));
+            }
             await SendAsync(0, SetClientName, Encoding.ASCII.GetBytes("LED Studio\0"));
             return true;
         }
@@ -75,9 +97,9 @@ public sealed class OpenRgbClient : IDisposable
         await _lock.WaitAsync();
         try
         {
-            await SendAsync((uint)index, ReqControllerData, BitConverter.GetBytes(0u));
+            await SendAsync((uint)index, ReqControllerData, BitConverter.GetBytes(Protocol));
             var data = await ReadReplyAsync(ReqControllerData);
-            return ParseController(index, data);
+            return ParseController(index, data, Protocol);
         }
         finally { _lock.Release(); }
     }
@@ -86,6 +108,43 @@ public sealed class OpenRgbClient : IDisposable
     {
         await _lock.WaitAsync();
         try { await SendAsync((uint)index, SetCustomMode, Array.Empty<byte>()); }
+        finally { _lock.Release(); }
+    }
+
+    /// <summary>
+    /// Attiva una modalità hardware del dispositivo (Statico, Respiro, Arcobaleno…), che il controller
+    /// esegue da solo anche senza software. Con il flag AUTOMATIC_SAVE resta salvata anche da spento.
+    /// </summary>
+    public async Task UpdateModeAsync(int index, OpenRgbMode mode)
+    {
+        var name = Encoding.UTF8.GetBytes(mode.Name + "\0");
+        int nc = mode.Colors.Length;
+        bool v3 = Protocol >= 3;
+        int size = 4 + 4 + 2 + name.Length + 4 * (v3 ? 12 : 9) + 2 + 4 * nc;
+        var payload = new byte[size];
+        int p = 0;
+        void I32(int v) { BitConverter.TryWriteBytes(payload.AsSpan(p, 4), v); p += 4; }
+        void U32(uint v) { BitConverter.TryWriteBytes(payload.AsSpan(p, 4), v); p += 4; }
+        void U16(ushort v) { BitConverter.TryWriteBytes(payload.AsSpan(p, 2), v); p += 2; }
+        U32((uint)size);
+        I32(mode.Index);
+        U16((ushort)name.Length); name.CopyTo(payload, p); p += name.Length;
+        I32(mode.Value); U32(mode.Flags);
+        U32(mode.SpeedMin); U32(mode.SpeedMax);
+        if (v3) { U32(mode.BrightnessMin); U32(mode.BrightnessMax); }
+        U32(mode.ColorsMin); U32(mode.ColorsMax);
+        U32(mode.Speed);
+        if (v3) U32(mode.Brightness);
+        U32(mode.Direction); U32(mode.ColorMode);
+        U16((ushort)nc);
+        foreach (var c in mode.Colors) { payload[p] = c.R; payload[p + 1] = c.G; payload[p + 2] = c.B; p += 4; }
+        await _lock.WaitAsync();
+        try
+        {
+            await SendAsync((uint)index, UpdateMode, payload);
+            // con salvataggio manuale va chiesto esplicitamente (SaveMode esiste dal protocollo 3)
+            if (v3 && (mode.Flags & OpenRgbMode.FlagManualSave) != 0) await SendAsync((uint)index, SaveMode, payload);
+        }
         finally { _lock.Release(); }
     }
 
@@ -130,10 +189,10 @@ public sealed class OpenRgbClient : IDisposable
         if (payload.Length > 0) await _stream.WriteAsync(payload);
     }
 
-    private async Task<byte[]> ReadReplyAsync(uint expectedId)
+    private async Task<byte[]> ReadReplyAsync(uint expectedId, int timeoutMs = 3000)
     {
         if (_stream is null) throw new IOException("Non connesso a OpenRGB");
-        using var cts = new CancellationTokenSource(3000);
+        using var cts = new CancellationTokenSource(timeoutMs);
         while (true)
         {
             var header = new byte[16];
@@ -150,7 +209,8 @@ public sealed class OpenRgbClient : IDisposable
         }
     }
 
-    private static OpenRgbController ParseController(int index, byte[] d)
+    /// <summary>Dati del controller: dal protocollo 1 c'è il produttore, dal 3 la luminosità delle modalità.</summary>
+    private static OpenRgbController ParseController(int index, byte[] d, uint protocol)
     {
         int p = 4; // data_size
         int I32() { int v = BitConverter.ToInt32(d, p); p += 4; return v; }
@@ -166,6 +226,7 @@ public sealed class OpenRgbClient : IDisposable
 
         int type = I32();
         string name = Str();
+        if (protocol >= 1) Str(); // vendor
         string description = Str();
         Str(); // version
         string serial = Str();
@@ -173,11 +234,22 @@ public sealed class OpenRgbClient : IDisposable
 
         int numModes = U16();
         I32(); // active mode
+        var modes = new List<OpenRgbMode>();
         for (int i = 0; i < numModes; i++)
         {
-            Str(); I32(); U32(); U32(); U32(); U32(); U32(); U32(); U32(); U32();
+            string mn = Str();
+            int value = I32();
+            uint flags = U32(), speedMin = U32(), speedMax = U32();
+            uint brightMin = 0, brightMax = 0, bright = 0;
+            if (protocol >= 3) { brightMin = U32(); brightMax = U32(); }
+            uint colorsMin = U32(), colorsMax = U32(), speed = U32();
+            if (protocol >= 3) bright = U32();
+            uint direction = U32(), colorMode = U32();
             int nc = U16();
-            p += 4 * nc;
+            var colors = new Rgb[nc];
+            for (int c = 0; c < nc; c++) { colors[c] = new Rgb(d[p], d[p + 1], d[p + 2]); p += 4; }
+            modes.Add(new OpenRgbMode(i, mn, value, flags, speedMin, speedMax, colorsMin, colorsMax, speed, direction, colorMode, colors)
+            { BrightnessMin = brightMin, BrightnessMax = brightMax, Brightness = bright });
         }
 
         var zones = new List<OpenRgbZone>();
@@ -193,7 +265,7 @@ public sealed class OpenRgbClient : IDisposable
         }
 
         int numLeds = U16();
-        return new OpenRgbController(index, name, description, serial, location, type, numLeds, zones);
+        return new OpenRgbController(index, name, description, serial, location, type, numLeds, zones, modes);
     }
 
     public void Dispose() => Disconnect();
@@ -201,7 +273,7 @@ public sealed class OpenRgbClient : IDisposable
 
 public sealed record OpenRgbController(
     int Index, string Name, string Description, string Serial, string Location,
-    int Type, int LedCount, List<OpenRgbZone> Zones)
+    int Type, int LedCount, List<OpenRgbZone> Zones, List<OpenRgbMode> Modes)
 {
     /// <summary>Identità stabile: il seriale se c'è (il percorso USB cambia cambiando porta), altrimenti la posizione.</summary>
     public string Key => string.IsNullOrWhiteSpace(Serial) ? $"{Name}|{Location}" : $"{Name}|{Serial}";
@@ -220,4 +292,20 @@ public sealed record OpenRgbController(
 public sealed record OpenRgbZone(int Index, string Name, int Min, int Max, int Count)
 {
     public bool IsResizable => Max > Min;
+}
+
+/// <summary>Modalità hardware di un controller OpenRGB (luminosità solo dal protocollo 3).</summary>
+public sealed record OpenRgbMode(
+    int Index, string Name, int Value, uint Flags, uint SpeedMin, uint SpeedMax, uint ColorsMin, uint ColorsMax,
+    uint Speed, uint Direction, uint ColorMode, Rgb[] Colors)
+{
+    public uint BrightnessMin { get; init; }
+    public uint BrightnessMax { get; init; }
+    public uint Brightness { get; init; }
+
+    public const uint FlagHasSpeed = 1, FlagHasBrightness = 16, FlagManualSave = 256, FlagAutomaticSave = 512;
+    public const uint ColorModeNone = 0, ColorModePerLed = 1, ColorModeSpecific = 2;
+
+    /// <summary>Il dispositivo conserva la modalità anche togliendo corrente.</summary>
+    public bool Persists => (Flags & (FlagAutomaticSave | FlagManualSave)) != 0;
 }

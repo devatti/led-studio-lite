@@ -39,8 +39,13 @@ musica), salva preset e gira **in background con icona nella tray**, con
     logaritmiche, livello e battiti con guadagno automatico; `AppClock` è l'orologio comune con gli effetti.
     Senza audio in riproduzione WASAPI non manda pacchetti: `Current` torna a zero dopo 0,25 s.
   - `Core/DeviceManager.cs` — unisce i backend, ricontrolla ogni 15 s (riconnessione OpenRGB, hot-plug).
-  - `Core/OpenRgbClient.cs` + `OpenRgbBackend.cs` — protocollo SDK OpenRGB (TCP 6742, versione protocollo 0);
+  - `Core/OpenRgbClient.cs` + `OpenRgbBackend.cs` — protocollo SDK OpenRGB (TCP 6742, concorda la versione 3 con il pacchetto 40, ripiega sulla 0 con server vecchi:
+    la 3 serve perché `UpdateMode` viene accettato solo se luminosità min/max coincidono con quelle del dispositivo);
     il backend avvia `OpenRGB.exe --server --startminimized` se trovato.
+  - `Core/IdleLighting.cs` — effetto «a riposo» (`AppSettings.IdleEnabled/IdleEffect/IdleColor`): sceglie per nome
+    una modalità hardware OpenRGB (Static, Breathing, Spectrum Cycle/Rainbow Wave…) e la invia con `UpdateMode`
+    (+ `SaveMode` se il dispositivo ha MANUAL_SAVE). Applicato da `App.ApplyIdleDefault` all'uscita e su
+    `SystemEvents.SessionEnding` (spegnimento), con il motore in pausa (`EffectEngine.Paused`).
   - `Core/DynamicLightingBackend.cs` — Windows 11 Illuminazione dinamica (`Windows.Devices.Lights.LampArray`).
     `LampArray.IsAvailable` non esiste nell'SDK 22621: usare `IsEnabled`.
   - `Core/HardwareScanner.cs` — WMI (scheda madre, GPU, RAM, USB per VID di produttori RGB), solo informativo.

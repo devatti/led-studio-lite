@@ -27,6 +27,9 @@ public sealed class EffectEngine : IDisposable
 
     public double Time => AppClock.Now;
 
+    /// <summary>In pausa non invia frame (es. mentre si prova l'effetto «a riposo»).</summary>
+    public volatile bool Paused;
+
     /// <summary>Analisi audio per gli effetti musicali: attiva solo quando l'effetto corrente la usa.</summary>
     public AudioAnalyzer Audio { get; } = new();
 
@@ -57,6 +60,7 @@ public sealed class EffectEngine : IDisposable
         {
             while (await timer.WaitForNextTickAsync(ct).ConfigureAwait(false))
             {
+                if (Paused) continue;
                 double t = Time;
                 bool music = Effects.Info(_settings.Effect).IsMusic;
                 if (!music && Audio.IsRunning) Audio.Stop();

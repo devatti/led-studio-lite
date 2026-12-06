@@ -82,7 +82,7 @@ public partial class MainWindow : Window
         _previewTimer.Tick += (_, _) => RenderPreview();
 
         _app.SettingsChanged += SyncFromSettings;
-        _app.Devices.DevicesChanged += () => Dispatcher.BeginInvoke(RebuildDeviceList);
+        _app.Devices.DevicesChanged += () => Dispatcher.BeginInvoke(() => { RebuildDeviceList(); RebuildIdleDevices(); });
         Themes.Changed += OnThemeChanged;
         IsVisibleChanged += (_, _) =>
         {
@@ -170,8 +170,122 @@ public partial class MainWindow : Window
             if (!OpenRgbPathBox.IsKeyboardFocusWithin) OpenRgbPathBox.Text = S.OpenRgbPath ?? _app.Devices.OpenRgb.FindOpenRgb() ?? "";
             if (!HostBox.IsKeyboardFocusWithin) HostBox.Text = S.OpenRgbHost;
             if (!PortBox.IsKeyboardFocusWithin) PortBox.Text = S.OpenRgbPort.ToString();
+            SyncIdle();
         }
         finally { _syncing = false; }
+    }
+
+    // ---------- Quando LED Studio non è attivo ----------
+
+    private static readonly string[] IdlePalette =
+        { "#00A0FF", "#00FFD0", "#00FF40", "#FFFFFF", "#FFB000", "#FF3000", "#FF0060", "#A040FF" };
+
+    private void SyncIdle()
+    {
+        IdleEnabledBox.IsChecked = S.IdleEnabled;
+        IdlePanel.IsEnabled = S.IdleEnabled;
+        IdlePanel.Opacity = S.IdleEnabled ? 1 : 0.45;
+
+        if (IdleEffectList.Children.Count == 0)
+        {
+            foreach (var (fx, label) in IdleLighting.Choices)
+            {
+                var rb = new RadioButton { GroupName = "idle", Content = label, Tag = fx };
+                rb.SetResourceReference(StyleProperty, "Pill");
+                rb.Checked += (_, _) => { if (!_syncing) { S.IdleEffect = fx; _app.NotifySettingsChanged(); } };
+                IdleEffectList.Children.Add(rb);
+            }
+        }
+        foreach (RadioButton rb in IdleEffectList.Children) rb.IsChecked = (IdleEffect)rb.Tag == S.IdleEffect;
+
+        bool usesColor = S.IdleEffect is IdleEffect.Static or IdleEffect.Breathing;
+        IdleColorRow.Opacity = usesColor ? 1 : 0.4;
+        IdleColorRow.IsEnabled = usesColor;
+        string current = S.IdleRgb.ToHex();
+        IdleSwatches.Children.Clear();
+        foreach (var hex in IdlePalette)
+        {
+            Rgb.TryParseHex(hex, out var c);
+            bool selected = string.Equals(c.ToHex(), current, StringComparison.OrdinalIgnoreCase);
+            var dot = new Border
+            {
+                Width = 22, Height = 22, CornerRadius = new CornerRadius(11),
+                Background = new SolidColorBrush(ToColor(c)),
+                BorderThickness = new Thickness(selected ? 2.5 : 1),
+                BorderBrush = selected ? Brushes.White : new SolidColorBrush(Color.FromArgb(0x60, 0xFF, 0xFF, 0xFF)),
+            };
+            var b = new Button { Content = dot, Margin = new Thickness(0, 0, 8, 0), ToolTip = c.ToHex(), Cursor = Cursors.Hand };
+            b.SetResourceReference(StyleProperty, "BareButton");
+            System.Windows.Automation.AutomationProperties.SetName(b, "Colore " + c.ToHex());
+            b.Click += (_, _) => { S.IdleColor = c.ToHex(); _app.NotifySettingsChanged(); };
+            IdleSwatches.Children.Add(b);
+        }
+        if (!IdleHexBox.IsKeyboardFocusWithin) IdleHexBox.Text = current;
+        RebuildIdleDevices();
+    }
+
+    /// <summary>Per ogni dispositivo: quale modalità hardware verrà usata e se resta anche a PC spento.</summary>
+    private void RebuildIdleDevices()
+    {
+        IdleDeviceList.Children.Clear();
+        var list = _app.Devices.OpenRgb.ApplyIdleAsync(S.IdleEffect, S.IdleRgb, apply: false).GetAwaiter().GetResult();
+        if (list.Count == 0)
+        {
+            IdleDeviceList.Children.Add(new TextBlock { Text = "Nessun dispositivo OpenRGB attivo.", Style = (Style)FindResource("Hint") });
+            return;
+        }
+        foreach (var d in list)
+        {
+            var (glyph, brush, note) = d.ModeName is null
+                ? ("", "MutedBrush", "nessun effetto adatto nel dispositivo: resta l'ultimo colore")
+                : d.Persists
+                    ? ("", "OkBrush", "salvato nel dispositivo: acceso anche all'accensione del PC")
+                    : ("", "WarnBrush", "attivo ad app chiusa; dopo lo spegnimento il dispositivo potrebbe tornare al suo effetto di fabbrica");
+            var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
+            var ic = Res(new TextBlock { Text = glyph, FontSize = 13, Width = 24, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) },
+                TextBlock.ForegroundProperty, brush);
+            ic.SetResourceReference(StyleProperty, "Icon");
+            DockPanel.SetDock(ic, Dock.Left);
+            row.Children.Add(ic);
+            var tb = new TextBlock { TextWrapping = TextWrapping.Wrap };
+            tb.Inlines.Add(new System.Windows.Documents.Run(d.DeviceName) { FontWeight = FontWeights.SemiBold });
+            var noteRun = new System.Windows.Documents.Run((d.ModeName is null ? "" : $"  ·  modalità «{d.ModeName}»") + "  —  " + note);
+            noteRun.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "MutedBrush");
+            tb.Inlines.Add(noteRun);
+            row.Children.Add(tb);
+            IdleDeviceList.Children.Add(row);
+        }
+    }
+
+    private void IdleEnabled_Click(object sender, RoutedEventArgs e)
+    {
+        if (_syncing) return;
+        S.IdleEnabled = IdleEnabledBox.IsChecked == true;
+        _app.NotifySettingsChanged();
+    }
+
+    private void IdleHex_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key == Key.Enter) IdleHex_Commit(sender, e);
+    }
+
+    private void IdleHex_Commit(object sender, RoutedEventArgs e)
+    {
+        if (Rgb.TryParseHex(IdleHexBox.Text, out var c)) { S.IdleColor = c.ToHex(); _app.NotifySettingsChanged(); }
+        else IdleHexBox.Text = S.IdleRgb.ToHex();
+    }
+
+    private async void IdleTest_Click(object sender, RoutedEventArgs e)
+    {
+        IdleTestButton.IsEnabled = false;
+        IdleTestText.Text = "Effetto «a riposo» sui dispositivi…";
+        try
+        {
+            var r = await _app.TestIdleDefaultAsync(5);
+            IdleTestText.Text = r.Any(d => d.ModeName is not null) ? "Prova terminata, effetti ripresi." : "Nessun dispositivo supporta l'effetto scelto.";
+        }
+        catch (Exception ex) { IdleTestText.Text = "Errore: " + ex.Message; }
+        finally { IdleTestButton.IsEnabled = true; }
     }
 
     private bool EditingSecond => EditColor2.IsChecked == true;
@@ -314,7 +428,7 @@ public partial class MainWindow : Window
                 card.Children.Add(new Expander
                 {
                     Header = Res(new TextBlock { Text = $"Configura uscite ({zones.Count})", FontSize = 12 }, TextBlock.ForegroundProperty, "AccentBrush"),
-                    Content = editor, IsExpanded = d.LedCount == 0, Margin = new Thickness(50, 8, 0, 0)
+                    Content = editor, IsExpanded = false,Margin = new Thickness(50, 8, 0, 0)
                 });
             }
             var tile = new Border { Child = card, Opacity = enabled ? 1 : 0.6 };

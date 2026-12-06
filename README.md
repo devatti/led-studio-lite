@@ -33,6 +33,11 @@ e può far seguire alle luci il ritmo della musica.
 - **Sempre attivo**: chiudendo la finestra l'app resta nell'area di notifica. Dal menu dell'icona: preset,
   effetti, accendi/spegni, avvio con Windows, esci.
 - **Avvio automatico** all'accesso a Windows, direttamente in background.
+- **LED accesi anche ad app chiusa**: in *Impostazioni › Quando LED Studio non è attivo* scegli colore fisso,
+  respiro, arcobaleno o spenti. Quando esci da LED Studio o spegni il PC l'effetto viene passato ai
+  dispositivi, che lo eseguono da soli. Quelli che lo salvano in memoria (es. Corsair Lighting Node) lo
+  mostrano anche all'accensione, prima dell'accesso a Windows; la scheda indica dispositivo per dispositivo
+  cosa succede, e «Prova per 5 secondi» mostra il risultato.
 
 ## Installazione
 

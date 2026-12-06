@@ -72,6 +72,8 @@ public partial class App : Application
         Engine.Start();
         _ = Task.Run(Devices.RefreshAsync);
         Devices.StartWatching(TimeSpan.FromSeconds(15));
+        // spegnimento/riavvio/disconnessione: lascia ai dispositivi l'effetto «a riposo»
+        Microsoft.Win32.SystemEvents.SessionEnding += (_, _) => { ApplyIdleDefault(); Settings.Save(); };
 
         bool startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)
                                         || a.Equals("/tray", StringComparison.OrdinalIgnoreCase));
@@ -147,6 +149,7 @@ public partial class App : Application
         if (_exiting) return;
         _exiting = true;
         _showEvent?.Set();
+        ApplyIdleDefault();
         Engine.Stop();
         Settings.Save();
         _tray?.Dispose();
@@ -157,6 +160,40 @@ public partial class App : Application
         }
         Devices.Dispose();
         Shutdown();
+    }
+
+    private bool _idleApplied;
+
+    /// <summary>
+    /// Se attivo, ferma gli effetti e mette sui dispositivi la modalità hardware «a riposo», che il
+    /// controller esegue da solo ad app chiusa. Sincrono: serve all'uscita e allo spegnimento.
+    /// </summary>
+    private void ApplyIdleDefault()
+    {
+        if (!Settings.IdleEnabled || _idleApplied) return;
+        _idleApplied = true;
+        Engine.Paused = true;
+        Thread.Sleep(120); // lascia finire l'eventuale frame in invio
+        try { Task.Run(() => Devices.OpenRgb.ApplyIdleAsync(Settings.IdleEffect, Settings.IdleRgb, true)).Wait(3000); }
+        catch { }
+    }
+
+    /// <summary>Mostra per qualche secondo l'effetto «a riposo» sui dispositivi, poi riprende gli effetti.</summary>
+    public async Task<System.Collections.Generic.List<IdleSupport>> TestIdleDefaultAsync(int seconds = 5)
+    {
+        Engine.Paused = true;
+        try
+        {
+            await Task.Delay(120);
+            var result = await Task.Run(() => Devices.OpenRgb.ApplyIdleAsync(Settings.IdleEffect, Settings.IdleRgb, true));
+            await Task.Delay(seconds * 1000);
+            return result;
+        }
+        finally
+        {
+            Engine.Invalidate();
+            Engine.Paused = false;
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)

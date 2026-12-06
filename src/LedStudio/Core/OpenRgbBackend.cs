@@ -109,6 +109,30 @@ public sealed class OpenRgbBackend : IDisposable
         _lastCount = -1; // forza la rilettura dei controller al prossimo DiscoverAsync
     }
 
+    /// <summary>
+    /// Imposta su ogni dispositivo abilitato la modalità hardware dell'effetto «a riposo».
+    /// Con <paramref name="apply"/> falso dice soltanto cosa verrebbe usato.
+    /// </summary>
+    public async Task<List<IdleSupport>> ApplyIdleAsync(IdleEffect fx, Rgb color, bool apply)
+    {
+        var result = new List<IdleSupport>();
+        foreach (var d in _devices.OfType<OpenRgbDevice>())
+        {
+            if (d.LedCount <= 0 || _settings.IsDisabled(d.Id)) continue;
+            var mode = IdleLighting.Pick(d.Controller, fx, color, out bool perLed);
+            result.Add(new IdleSupport(d.Name, mode?.Name, mode?.Persists == true));
+            if (mode is null || !apply || !IsConnected) continue;
+            try
+            {
+                await _client.UpdateModeAsync(d.Controller.Index, mode);
+                if (perLed) await _client.UpdateLedsAsync(d.Controller.Index, Enumerable.Repeat(color, d.LedCount).ToArray());
+                d.ResetCustomMode();
+            }
+            catch { MarkFaulted(); }
+        }
+        return result;
+    }
+
     private bool TryLaunchServer()
     {
         try
@@ -159,6 +183,11 @@ internal sealed class OpenRgbDevice : ILightDevice, IZoneConfigurable
     }
 
     public static string IdFor(OpenRgbController c) => "openrgb:" + c.Key;
+
+    public OpenRgbController Controller => _c;
+
+    /// <summary>Dopo una modalità hardware il prossimo frame deve rimettere la modalità custom.</summary>
+    public void ResetCustomMode() => _customModeSet = false;
 
     public string Id => IdFor(_c);
 

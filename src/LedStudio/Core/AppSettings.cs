@@ -37,6 +37,12 @@ public sealed class AppSettings
 
     public bool TrayHintShown { get; set; }
 
+    /// <summary>All'uscita (e allo spegnimento del PC) lascia ai dispositivi un effetto hardware.</summary>
+    public bool IdleEnabled { get; set; }
+    public IdleEffect IdleEffect { get; set; } = IdleEffect.Static;
+    public string IdleColor { get; set; } = "#00A0FF";
+    [JsonIgnore] public Rgb IdleRgb => Rgb.TryParseHex(IdleColor, out var c) ? c : new Rgb(0, 160, 255);
+
     [JsonIgnore] public Rgb Primary => Rgb.TryParseHex(Color1, out var c) ? c : new Rgb(0, 160, 255);
     [JsonIgnore] public Rgb Secondary => Rgb.TryParseHex(Color2, out var c) ? c : new Rgb(255, 0, 96);
 
