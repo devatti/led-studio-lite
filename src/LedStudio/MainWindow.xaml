@@ -1,0 +1,255 @@
+<Window x:Class="LedStudio.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="LED Studio" Width="1000" Height="680" MinWidth="880" MinHeight="560"
+        WindowStartupLocation="CenterScreen" Icon="Assets/LedStudio.ico"
+        Background="{StaticResource BgBrush}" FontFamily="Segoe UI" FontSize="13"
+        Foreground="{StaticResource TextBrush}">
+    <Grid Margin="22,16,22,20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- Intestazione -->
+        <DockPanel>
+            <Image Source="Assets/LedStudio.png" Width="38" Height="38" Margin="0,0,12,0"/>
+            <StackPanel VerticalAlignment="Center">
+                <TextBlock Text="LED Studio" FontSize="20" FontWeight="SemiBold"/>
+                <TextBlock x:Name="StatusText" Foreground="{StaticResource MutedBrush}" FontSize="12" Text="Ricerca dispositivi…"/>
+            </StackPanel>
+            <Button x:Name="PowerButton" DockPanel.Dock="Right" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Click="PowerButton_Click" Padding="16,8" Content="Spegni LED"/>
+        </DockPanel>
+
+        <!-- Navigazione -->
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,16,0,12">
+            <RadioButton x:Name="NavLighting" Style="{StaticResource NavTab}" Content="Illuminazione" IsChecked="True" Checked="Nav_Checked"/>
+            <RadioButton x:Name="NavHardware" Style="{StaticResource NavTab}" Content="Hardware rilevato" Checked="Nav_Checked"/>
+            <RadioButton x:Name="NavSettings" Style="{StaticResource NavTab}" Content="Impostazioni" Checked="Nav_Checked"/>
+        </StackPanel>
+
+        <!-- Pagina Illuminazione -->
+        <Grid x:Name="PageLighting" Grid.Row="2">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="320"/>
+                <ColumnDefinition Width="16"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <Border Style="{StaticResource Card}">
+                <DockPanel>
+                    <DockPanel DockPanel.Dock="Top" Margin="0,0,0,8">
+                        <Button DockPanel.Dock="Right" Content="Aggiorna" Padding="10,4" Click="Refresh_Click"/>
+                        <TextBlock Text="Dispositivi" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock DockPanel.Dock="Bottom" x:Name="BackendText" Foreground="{StaticResource MutedBrush}"
+                               FontSize="11.5" TextWrapping="Wrap" Margin="0,10,0,0"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <StackPanel x:Name="DeviceList"/>
+                            <Border x:Name="NoDevicesPanel" Background="{StaticResource Panel2Brush}" CornerRadius="8" Padding="12" Margin="0,4,0,0">
+                                <StackPanel>
+                                    <TextBlock Text="Nessun dispositivo controllabile" FontWeight="SemiBold"/>
+                                    <TextBlock TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,6,0,0" FontSize="12">
+                                        Per scheda madre, RAM, GPU, ventole e periferiche installa
+                                        <Hyperlink NavigateUri="https://openrgb.org" RequestNavigate="Link_RequestNavigate" Foreground="{StaticResource AccentBrush}">OpenRGB</Hyperlink>:
+                                        LED Studio lo avvia e lo usa in automatico.
+                                        Le periferiche compatibili con Illuminazione dinamica di Windows 11 compaiono qui da sole.
+                                        Vedi «Hardware rilevato» per l'elenco dei componenti trovati.
+                                    </TextBlock>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </DockPanel>
+            </Border>
+
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,6,0">
+                        <!-- Anteprima -->
+                        <Border Background="#090A15" CornerRadius="10" Padding="14,16" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                            <ItemsControl x:Name="PreviewLeds">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                            </ItemsControl>
+                        </Border>
+
+                        <TextBlock Style="{StaticResource Caption}" Text="EFFETTO"/>
+                        <WrapPanel x:Name="EffectPanel">
+                            <RadioButton Style="{StaticResource Pill}" GroupName="fx" Tag="Static" Content="Statico" Checked="Effect_Checked"/>
+                            <RadioButton Style="{StaticResource Pill}" GroupName="fx" Tag="Breathing" Content="Respiro" Checked="Effect_Checked"/>
+                            <RadioButton Style="{StaticResource Pill}" GroupName="fx" Tag="ColorCycle" Content="Ciclo colori" Checked="Effect_Checked"/>
+                            <RadioButton Style="{StaticResource Pill}" GroupName="fx" Tag="Rainbow" Content="Arcobaleno" Checked="Effect_Checked"/>
+                            <RadioButton Style="{StaticResource Pill}" GroupName="fx" Tag="Wave" Content="Onda" Checked="Effect_Checked"/>
+                            <RadioButton Style="{StaticResource Pill}" GroupName="fx" Tag="Off" Content="Spento" Checked="Effect_Checked"/>
+                        </WrapPanel>
+
+                        <StackPanel x:Name="ColorSection">
+                            <TextBlock Style="{StaticResource Caption}" Text="COLORE"/>
+                            <StackPanel Orientation="Horizontal">
+                                <RadioButton x:Name="EditColor1" Style="{StaticResource Pill}" GroupName="col" IsChecked="True" Checked="EditColor_Checked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border x:Name="Swatch1" Width="16" Height="16" CornerRadius="8" Margin="0,0,8,0" BorderBrush="#40FFFFFF" BorderThickness="1"/>
+                                        <TextBlock Text="Colore 1"/>
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton x:Name="EditColor2" Style="{StaticResource Pill}" GroupName="col" Checked="EditColor_Checked">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Border x:Name="Swatch2" Width="16" Height="16" CornerRadius="8" Margin="0,0,8,0" BorderBrush="#40FFFFFF" BorderThickness="1"/>
+                                        <TextBlock Text="Colore 2 (Onda)"/>
+                                    </StackPanel>
+                                </RadioButton>
+                            </StackPanel>
+                            <WrapPanel x:Name="PresetPanel" Margin="0,2,0,6"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="90"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="32"/>
+                                    <RowDefinition Height="32"/>
+                                    <RowDefinition Height="36"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Tonalità" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Border Height="8" CornerRadius="4">
+                                        <Border.Background>
+                                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                                                <GradientStop Color="#FF0000" Offset="0"/>
+                                                <GradientStop Color="#FFFF00" Offset="0.1667"/>
+                                                <GradientStop Color="#00FF00" Offset="0.3333"/>
+                                                <GradientStop Color="#00FFFF" Offset="0.5"/>
+                                                <GradientStop Color="#0000FF" Offset="0.6667"/>
+                                                <GradientStop Color="#FF00FF" Offset="0.8333"/>
+                                                <GradientStop Color="#FF0000" Offset="1"/>
+                                            </LinearGradientBrush>
+                                        </Border.Background>
+                                    </Border>
+                                    <Slider x:Name="HueSlider" Minimum="0" Maximum="360" ValueChanged="Hsv_ValueChanged"/>
+                                </Grid>
+                                <TextBlock Grid.Row="1" Text="Saturazione" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                <Slider Grid.Row="1" Grid.Column="1" x:Name="SatSlider" Minimum="0" Maximum="1" ValueChanged="Hsv_ValueChanged"/>
+                                <TextBlock Grid.Row="2" Text="Esadecimale" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                                <TextBox Grid.Row="2" Grid.Column="1" x:Name="HexBox" Width="110" HorizontalAlignment="Left"
+                                         FontFamily="Consolas" LostFocus="HexBox_Commit" KeyDown="HexBox_KeyDown"/>
+                            </Grid>
+                        </StackPanel>
+
+                        <TextBlock Style="{StaticResource Caption}" Text="REGOLAZIONI"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="90"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="50"/>
+                            </Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="32"/>
+                                <RowDefinition Height="32"/>
+                            </Grid.RowDefinitions>
+                            <TextBlock Text="Velocità" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                            <Slider Grid.Column="1" x:Name="SpeedSlider" Minimum="0" Maximum="1" ValueChanged="Adjust_ValueChanged"/>
+                            <TextBlock Grid.Column="2" x:Name="SpeedText" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Row="1" Text="Luminosità" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                            <Slider Grid.Row="1" Grid.Column="1" x:Name="BrightSlider" Minimum="0" Maximum="1" ValueChanged="Adjust_ValueChanged"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" x:Name="BrightText" HorizontalAlignment="Right" VerticalAlignment="Center"/>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </Border>
+        </Grid>
+
+        <!-- Pagina Hardware -->
+        <Border x:Name="PageHardware" Grid.Row="2" Style="{StaticResource Card}" Visibility="Collapsed">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,10">
+                    <Button DockPanel.Dock="Right" Content="Scansiona di nuovo" Click="Scan_Click" x:Name="ScanButton"/>
+                    <StackPanel>
+                        <TextBlock Text="Hardware rilevato" FontSize="15" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="ScanStatus" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,2,0,0"
+                                   Text="Componenti del PC che possono avere illuminazione RGB."/>
+                    </StackPanel>
+                </DockPanel>
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <ItemsControl x:Name="HardwareList">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Background="{StaticResource Panel2Brush}" CornerRadius="8" Padding="12,9" Margin="0,0,0,6">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130"/>
+                                            <ColumnDefinition Width="*"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Category}" Foreground="{StaticResource AccentBrush}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis">
+                                                <Run Text="{Binding Name, Mode=OneWay}"/><Run Text="  ·  " Foreground="{StaticResource MutedBrush}"/><Run Text="{Binding Vendor, Mode=OneWay}" Foreground="{StaticResource MutedBrush}"/>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding Note}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                        </StackPanel>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+
+        <!-- Pagina Impostazioni -->
+        <Border x:Name="PageSettings" Grid.Row="2" Style="{StaticResource Card}" Visibility="Collapsed">
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel MaxWidth="720" HorizontalAlignment="Left">
+                    <TextBlock Text="Avvio" FontSize="15" FontWeight="SemiBold"/>
+                    <CheckBox x:Name="AutoStartBox" Margin="0,10,0,0" Click="AutoStartBox_Click"
+                              Content="Avvia LED Studio all'accesso a Windows (in background, nell'area di notifica)"/>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="22,4,0,0"
+                               Text="Chiudendo la finestra LED Studio resta attivo vicino all'orologio e continua ad applicare gli effetti. Per uscire usa «Esci» dal menu dell'icona."/>
+
+                    <TextBlock Text="OpenRGB" FontSize="15" FontWeight="SemiBold" Margin="0,24,0,0"/>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0">
+                        OpenRGB fornisce i driver per schede madri (ASUS, MSI, Gigabyte, ASRock), RAM, GPU, ventole e periferiche
+                        Corsair, Razer, Logitech, SteelSeries e molte altre. Per RAM e scheda madre OpenRGB va eseguito come amministratore.
+                        <Hyperlink NavigateUri="https://openrgb.org" RequestNavigate="Link_RequestNavigate" Foreground="{StaticResource AccentBrush}">Scarica OpenRGB</Hyperlink>
+                    </TextBlock>
+                    <CheckBox x:Name="LaunchOpenRgbBox" Margin="0,10,0,0" Click="Settings_Changed"
+                              Content="Avvia automaticamente il server OpenRGB se non è attivo"/>
+                    <Grid Margin="0,10,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="110"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="36"/>
+                            <RowDefinition Height="36"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Text="OpenRGB.exe" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                        <TextBox Grid.Column="1" x:Name="OpenRgbPathBox" LostFocus="Settings_Changed" Margin="0,2,8,2"/>
+                        <Button Grid.Column="2" Content="Sfoglia…" Click="BrowseOpenRgb_Click" Padding="12,4" Margin="0,2"/>
+                        <TextBlock Grid.Row="1" Text="Server" VerticalAlignment="Center" Foreground="{StaticResource MutedBrush}"/>
+                        <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal">
+                            <TextBox x:Name="HostBox" Width="160" Margin="0,2,8,2" LostFocus="Settings_Changed"/>
+                            <TextBlock Text=":" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                            <TextBox x:Name="PortBox" Width="70" Margin="0,2" LostFocus="Settings_Changed"/>
+                        </StackPanel>
+                    </Grid>
+                    <Button Content="Riconnetti" HorizontalAlignment="Left" Margin="0,8,0,0" Click="Refresh_Click"/>
+
+                    <TextBlock Text="Illuminazione dinamica di Windows" FontSize="15" FontWeight="SemiBold" Margin="0,24,0,0"/>
+                    <TextBlock Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,4,0,0"
+                               Text="Le periferiche compatibili (Windows 11) sono controllate direttamente. Perché LED Studio le controlli anche in background, sceglilo come app di controllo in Impostazioni › Personalizzazione › Illuminazione dinamica."/>
+                    <Button Content="Apri impostazioni Illuminazione dinamica" HorizontalAlignment="Left" Margin="0,8,0,0" Click="OpenDynamicLighting_Click"/>
+
+                    <TextBlock x:Name="VersionText" Foreground="{StaticResource MutedBrush}" FontSize="11.5" Margin="0,28,0,0"/>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</Window>

@@ -1,0 +1,82 @@
+using System;
+using System.Threading.Tasks;
+
+namespace LedStudio.Core;
+
+/// <summary>Colore RGB a 8 bit per canale.</summary>
+public readonly record struct Rgb(byte R, byte G, byte B)
+{
+    public static readonly Rgb Black = new(0, 0, 0);
+
+    public static Rgb FromHsv(double h, double s, double v)
+    {
+        h = ((h % 360) + 360) % 360;
+        double c = v * s, x = c * (1 - Math.Abs((h / 60) % 2 - 1)), m = v - c;
+        (double r, double g, double b) = (int)(h / 60) switch
+        {
+            0 => (c, x, 0d), 1 => (x, c, 0d), 2 => (0d, c, x),
+            3 => (0d, x, c), 4 => (x, 0d, c), _ => (c, 0d, x)
+        };
+        return new((byte)Math.Round((r + m) * 255), (byte)Math.Round((g + m) * 255), (byte)Math.Round((b + m) * 255));
+    }
+
+    public Rgb Scale(double f)
+    {
+        f = Math.Clamp(f, 0, 1);
+        return new((byte)Math.Round(R * f), (byte)Math.Round(G * f), (byte)Math.Round(B * f));
+    }
+
+    public static Rgb Lerp(Rgb a, Rgb b, double t)
+    {
+        t = Math.Clamp(t, 0, 1);
+        return new((byte)Math.Round(a.R + (b.R - a.R) * t), (byte)Math.Round(a.G + (b.G - a.G) * t), (byte)Math.Round(a.B + (b.B - a.B) * t));
+    }
+
+    public (double H, double S, double V) ToHsv()
+    {
+        double r = R / 255.0, g = G / 255.0, b = B / 255.0;
+        double max = Math.Max(r, Math.Max(g, b)), min = Math.Min(r, Math.Min(g, b)), d = max - min;
+        double h = 0;
+        if (d > 0)
+        {
+            if (max == r) h = 60 * (((g - b) / d) % 6);
+            else if (max == g) h = 60 * ((b - r) / d + 2);
+            else h = 60 * ((r - g) / d + 4);
+        }
+        if (h < 0) h += 360;
+        return (h, max == 0 ? 0 : d / max, max);
+    }
+
+    public string ToHex() => $"#{R:X2}{G:X2}{B:X2}";
+
+    public static bool TryParseHex(string? s, out Rgb rgb)
+    {
+        rgb = Black;
+        if (string.IsNullOrWhiteSpace(s)) return false;
+        s = s.Trim().TrimStart('#');
+        if (s.Length != 6) return false;
+        try
+        {
+            rgb = new(Convert.ToByte(s[..2], 16), Convert.ToByte(s.Substring(2, 2), 16), Convert.ToByte(s.Substring(4, 2), 16));
+            return true;
+        }
+        catch { return false; }
+    }
+}
+
+public enum EffectKind { Static, Breathing, ColorCycle, Rainbow, Wave, Off }
+
+/// <summary>Un dispositivo LED controllabile da LED Studio.</summary>
+public interface ILightDevice
+{
+    string Id { get; }
+    string Name { get; }
+    string Kind { get; }
+    string Backend { get; }
+    int LedCount { get; }
+    bool IsAvailable { get; }
+    Task SetColorsAsync(Rgb[] colors);
+}
+
+/// <summary>Hardware individuato sul sistema (anche se non direttamente controllabile).</summary>
+public sealed record DetectedHardware(string Category, string Name, string Vendor, string Note);

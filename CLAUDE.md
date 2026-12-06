@@ -1,0 +1,55 @@
+# LED Studio
+
+App desktop Windows per gestire i LED RGB del PC. Rileva l'hardware, applica effetti (statico, respiro,
+ciclo colori, arcobaleno, onda, spento) e gira **in background con icona nella tray**, con
+**avvio automatico all'accesso**. Interfaccia e testi in **italiano**.
+
+## Requisiti fondamentali (non regredire)
+- **Tray + background**: chiudere la finestra la *nasconde* (`MainWindow.OnClosing`), l'app resta nella tray e
+  continua ad applicare gli effetti. Si esce solo da «Esci» nel menu della tray (`App.ExitApplication`).
+  `ShutdownMode="OnExplicitShutdown"`.
+- **Avvio automatico**: valore `LedStudio` in `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` =
+  `"<exe>" --tray`. Con `--tray` la finestra non viene mostrata. Lo scrivono sia l'app (`Core/AutoStart.cs`,
+  checkbox in Impostazioni e voce nella tray) sia l'installer (task `autostart`): nome e formato devono restare uguali.
+- **Istanza singola**: mutex `Local\LedStudio.SingleInstance`; una seconda istanza segnala l'evento
+  `Local\LedStudio.Show` e la prima mostra la finestra.
+
+## Struttura
+- `src/LedStudio/` — WPF .NET 8 (`net8.0-windows10.0.22621.0`, anche WinForms per `NotifyIcon`).
+  - `App.xaml(.cs)` — avvio, istanza singola, stili del tema scuro, salvataggio impostazioni (debounce).
+  - `TrayIcon.cs` — icona nella tray e menu (WinForms, alias `Forms`).
+  - `MainWindow.xaml(.cs)` — pagine Illuminazione / Hardware rilevato / Impostazioni, anteprima LED, code-behind (niente MVVM).
+  - `Core/Models.cs` — `Rgb`, `EffectKind`, `ILightDevice`, `DetectedHardware`.
+  - `Core/EffectEngine.cs` — loop a ~30 fps su thread di background; `Render()` è puro e usato anche dall'anteprima.
+  - `Core/DeviceManager.cs` — unisce i backend, ricontrolla ogni 15 s (riconnessione OpenRGB, hot-plug).
+  - `Core/OpenRgbClient.cs` + `OpenRgbBackend.cs` — protocollo SDK OpenRGB (TCP 6742, versione protocollo 0);
+    il backend avvia `OpenRGB.exe --server --startminimized` se trovato.
+  - `Core/DynamicLightingBackend.cs` — Windows 11 Illuminazione dinamica (`Windows.Devices.Lights.LampArray`).
+    `LampArray.IsAvailable` non esiste nell'SDK 22621: usare `IsEnabled`.
+  - `Core/HardwareScanner.cs` — WMI (scheda madre, GPU, RAM, USB per VID di produttori RGB), solo informativo.
+  - `Core/AppSettings.cs` — JSON in `%APPDATA%\LedStudio\settings.json`.
+- `tools/make-icon.ps1` — rigenera `Assets/LedStudio.ico` (multi-risoluzione) e `LedStudio.png`.
+- `installer/LedStudio.iss` — Inno Setup 6, installazione per utente (`PrivilegesRequired=lowest`).
+- `build.ps1` — publish self-contained win-x64 in `publish/` + installer in `dist/`.
+
+## Comandi
+```powershell
+dotnet build src\LedStudio -c Debug                  # build di sviluppo
+.\build.ps1 -Version 1.0.1                           # publish + installer dist\LedStudio-Setup-1.0.1.exe
+.\build.ps1 -SkipInstaller                           # solo publish
+powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1   # rigenera icona
+```
+Se `dotnet` non è nel PATH: `C:\Program Files\dotnet\dotnet.exe`. Inno Setup è in
+`%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe`. Prima di ricompilare chiudere `LedStudio.exe` (resta in tray e blocca i file).
+
+## Note sull'hardware
+- I dispositivi controllabili arrivano da **OpenRGB** (scheda madre, RAM, GPU, ventole, periferiche) e da
+  **Illuminazione dinamica** di Windows 11. Senza OpenRGB installato si vedono solo i dispositivi Dynamic Lighting.
+- OpenRGB deve girare **come amministratore** per accedere a SMBus (RAM, RGB della scheda madre).
+- Dynamic Lighting in background funziona solo se LED Studio è scelto come controller in
+  Impostazioni › Personalizzazione › Illuminazione dinamica.
+- `UpdateLeds` di OpenRGB vuole esattamente `LedCount` colori; prima serve `SetCustomMode`.
+
+## Verifica
+Non ci sono test automatici. Per verificare: compilare, avviare l'exe, controllare che chiudendo la finestra
+il processo resti vivo, che una seconda istanza riapra la finestra e che `--tray` parta senza finestra.

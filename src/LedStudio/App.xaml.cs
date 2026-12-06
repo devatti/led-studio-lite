@@ -1,0 +1,145 @@
+using System;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Threading;
+using LedStudio.Core;
+
+namespace LedStudio;
+
+/// <summary>
+/// Avvio: istanza singola, icona nella tray, effetti in background. Con --tray (avvio automatico
+/// all'accesso) la finestra non viene mostrata. Chiudere la finestra la nasconde soltanto:
+/// si esce dal menu dell'icona nella tray.
+/// </summary>
+public partial class App : Application
+{
+    private const string MutexName = @"Local\LedStudio.SingleInstance";
+    private const string ShowEventName = @"Local\LedStudio.Show";
+
+    private Mutex? _mutex;
+    private EventWaitHandle? _showEvent;
+    private TrayIcon? _tray;
+    private MainWindow? _window;
+    private DispatcherTimer? _saveTimer;
+    private bool _exiting;
+
+    public static new App Current => (App)Application.Current;
+
+    public AppSettings Settings { get; private set; } = null!;
+    public DeviceManager Devices { get; private set; } = null!;
+    public EffectEngine Engine { get; private set; } = null!;
+
+    /// <summary>Le impostazioni sono cambiate (dalla finestra o dalla tray).</summary>
+    public event Action? SettingsChanged;
+
+    protected override void OnStartup(StartupEventArgs e)
+    {
+        base.OnStartup(e);
+
+        _mutex = new Mutex(true, MutexName, out bool first);
+        if (!first)
+        {
+            // già in esecuzione: chiedi all'altra istanza di mostrare la finestra
+            try { EventWaitHandle.OpenExisting(ShowEventName).Set(); } catch { }
+            Shutdown();
+            return;
+        }
+        _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
+        var listener = new Thread(() =>
+        {
+            while (_showEvent.WaitOne())
+            {
+                if (_exiting) return;
+                Dispatcher.BeginInvoke(ShowMainWindow);
+            }
+        }) { IsBackground = true, Name = "ShowListener" };
+        listener.Start();
+
+        DispatcherUnhandledException += (_, args) => { args.Handled = true; };
+
+        Settings = AppSettings.Load();
+        Devices = new DeviceManager(Settings);
+        Engine = new EffectEngine(Devices, Settings);
+        AutoStart.RefreshPath();
+
+        _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
+        _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Settings.Save(); };
+
+        _tray = new TrayIcon(this);
+        Engine.Start();
+        _ = Task.Run(Devices.RefreshAsync);
+        Devices.StartWatching(TimeSpan.FromSeconds(15));
+
+        bool startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)
+                                        || a.Equals("/tray", StringComparison.OrdinalIgnoreCase));
+        if (!startInTray) ShowMainWindow();
+    }
+
+    public void ShowMainWindow()
+    {
+        if (_exiting) return;
+        _window ??= new MainWindow();
+        _window.Show();
+        if (_window.WindowState == WindowState.Minimized) _window.WindowState = WindowState.Normal;
+        _window.Activate();
+        _window.Topmost = true;  // porta davvero in primo piano anche se avviata da un'altra istanza
+        _window.Topmost = false;
+        _window.Focus();
+    }
+
+    /// <summary>Notifica un cambio di impostazioni e programma il salvataggio.</summary>
+    public void NotifySettingsChanged()
+    {
+        if (Settings.Effect != EffectKind.Off) Settings.LastOnEffect = Settings.Effect;
+        Engine.Invalidate();
+        _saveTimer?.Stop();
+        _saveTimer?.Start();
+        SettingsChanged?.Invoke();
+    }
+
+    public void SetEffect(EffectKind effect)
+    {
+        Settings.Effect = effect;
+        NotifySettingsChanged();
+    }
+
+    public void ToggleLights() =>
+        SetEffect(Settings.Effect == EffectKind.Off ? Settings.LastOnEffect : EffectKind.Off);
+
+    /// <summary>Al primo nascondimento spiega che l'app resta attiva nella tray.</summary>
+    public void OnWindowHidden()
+    {
+        if (Settings.TrayHintShown) return;
+        Settings.TrayHintShown = true;
+        Settings.Save();
+        _tray?.ShowBalloon("LED Studio è ancora attivo",
+            "Continua a gestire i LED in background. Usa l'icona nell'area di notifica per riaprirlo o uscire.");
+    }
+
+    public void ExitApplication()
+    {
+        if (_exiting) return;
+        _exiting = true;
+        _showEvent?.Set();
+        Engine.Stop();
+        Settings.Save();
+        _tray?.Dispose();
+        if (_window is not null)
+        {
+            _window.AllowClose = true;
+            _window.Close();
+        }
+        Devices.Dispose();
+        Shutdown();
+    }
+
+    protected override void OnExit(ExitEventArgs e)
+    {
+        _tray?.Dispose();
+        try { _mutex?.ReleaseMutex(); } catch { }
+        _mutex?.Dispose();
+        base.OnExit(e);
+    }
+}
