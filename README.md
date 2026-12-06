@@ -67,7 +67,7 @@ Requisiti: Windows 10/11, [.NET 8 SDK](https://dotnet.microsoft.com/download/dot
 
 ```powershell
 dotnet build src\LedStudio -c Debug        # build di sviluppo
-.\build.ps1 -Version 1.0.0                 # publish self-contained + installer in dist\
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version 1.0.1   # publish self-contained + installer in dist\
 ```
 
 ## Struttura del progetto

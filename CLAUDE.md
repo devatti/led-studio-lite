@@ -62,8 +62,9 @@ musica), salva preset e gira **in background con icona nella tray**, con
 ## Comandi
 ```powershell
 dotnet build src\LedStudio -c Debug                  # build di sviluppo
-.\build.ps1 -Version 1.0.1                           # publish + installer dist\LedStudio-Setup-1.0.1.exe
-.\build.ps1 -SkipInstaller                           # solo publish
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version 1.0.1   # publish + installer dist\LedStudio-Setup-1.0.1.exe
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -SkipInstaller     # solo publish
+# (su questo PC l'esecuzione diretta di .\build.ps1 è bloccata dalla execution policy)
 powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1   # rigenera icona
 ```
 Se `dotnet` non è nel PATH: `C:\Program Files\dotnet\dotnet.exe`. Inno Setup è in
