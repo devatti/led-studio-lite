@@ -53,8 +53,14 @@ musica), salva preset e gira **in background con icona nella tray**, con
   - `Core/RazerHid.cs` — OpenRGB manda alle Razer tutto con `RAZER_STORAGE_NO_SAVE`: al riavvio la tastiera
     riprende l'effetto salvato nel firmware (anche «spenta»). Qui l'effetto a riposo viene scritto via HID feature
     report (91 byte, CRC XOR 3..88, storage 0x01) direttamente nella memoria, con tabella modelli (nome OpenRGB →
-    PID, transaction id). Chiamato da `ApplyIdleAsync` e da `App.PersistIdleIfChanged` (avvio, dispositivi
-    cambiati, impostazioni salvate). Dopo, `ResetCustomMode()` perché il motore rimetta la modalità custom.
+    PID, transaction id, LED id). Il DeathAdder Elite va scritto per LED (rotella 0x01, logo 0x04): con il LED id 0
+    usato da OpenRGB il salvataggio non vale; il mouse a volte risponde col pacchetto del comando precedente.
+    Chiamato da `ApplyIdleAsync` (prima di OpenRGB, che allo spegnimento può non rispondere) e da
+    `App.PersistIdleIfChanged` (avvio, dispositivi cambiati, impostazioni salvate). Dopo, `ResetCustomMode()`.
+  - Spegnimento del PC: WPF chiude l'app appena ritorna `Application.SessionEnding`, quindi l'effetto a riposo va
+    applicato in `App.OnSessionEnding` (SystemEvents.SessionEnding da solo non arriva in tempo). Se non parte, la
+    tastiera resta in modalità custom e, dato che al riavvio non perde corrente, si riaccende spenta.
+  - `Core/Log.cs` — `%APPDATA%\LedStudio\ledstudio.log`: avvio, fine sessione, esito dell'effetto a riposo.
   - `Core/DynamicLightingBackend.cs` — Windows 11 Illuminazione dinamica (`Windows.Devices.Lights.LampArray`).
     `LampArray.IsAvailable` non esiste nell'SDK 22621: usare `IsEnabled`.
   - `Core/HardwareScanner.cs` — WMI (scheda madre, GPU, RAM, USB per VID di produttori RGB), solo informativo.

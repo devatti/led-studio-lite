@@ -73,8 +73,11 @@ public partial class App : Application
         Devices.DevicesChanged += PersistIdleIfChanged; // anche quando OpenRGB si collega dopo l'avvio
         _ = Task.Run(Devices.RefreshAsync);
         Devices.StartWatching(TimeSpan.FromSeconds(15));
-        // spegnimento/riavvio/disconnessione: lascia ai dispositivi l'effetto «a riposo»
-        Microsoft.Win32.SystemEvents.SessionEnding += (_, _) => { ApplyIdleDefault(); Settings.Save(); };
+        // spegnimento/riavvio/disconnessione: lascia ai dispositivi l'effetto «a riposo».
+        // Il punto principale è OnSessionEnding (WPF chiude l'app subito dopo, e con lei la finestra di
+        // SystemEvents sullo stesso thread); SystemEvents resta come riserva.
+        Microsoft.Win32.SystemEvents.SessionEnding += (_, _) => OnWindowsSessionEnding("SystemEvents");
+        Log.Write($"Avvio {typeof(App).Assembly.GetName().Version} {string.Join(' ', e.Args)}");
 
         bool startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)
                                         || a.Equals("/tray", StringComparison.OrdinalIgnoreCase));
@@ -163,20 +166,26 @@ public partial class App : Application
         Shutdown();
     }
 
-    private bool _idleApplied;
+    private int _idleApplied;
 
     /// <summary>
     /// Se attivo, ferma gli effetti e mette sui dispositivi la modalità hardware «a riposo», che il
     /// controller esegue da solo ad app chiusa. Sincrono: serve all'uscita e allo spegnimento.
+    /// Può arrivare da più thread (WPF, SystemEvents): viene eseguito una volta sola.
     /// </summary>
     private void ApplyIdleDefault()
     {
-        if (!Settings.IdleEnabled || _idleApplied) return;
-        _idleApplied = true;
+        if (!Settings.IdleEnabled) { Log.Write("Effetto a riposo disattivato"); return; }
+        if (Interlocked.Exchange(ref _idleApplied, 1) == 1) return;
         Engine.Paused = true;
         Thread.Sleep(120); // lascia finire l'eventuale frame in invio
-        try { Task.Run(() => Devices.OpenRgb.ApplyIdleAsync(Settings.IdleEffect, Settings.IdleRgb, true)).Wait(3000); }
-        catch { }
+        Log.Write($"Effetto a riposo {Settings.IdleEffect} {Settings.IdleRgb.ToHex()}");
+        try
+        {
+            var task = Task.Run(() => Devices.OpenRgb.ApplyIdleAsync(Settings.IdleEffect, Settings.IdleRgb, true));
+            Log.Write(task.Wait(3000) ? "Effetto a riposo applicato" : "Effetto a riposo: tempo scaduto");
+        }
+        catch (Exception ex) { Log.Write("Effetto a riposo: errore " + ex.Message); }
     }
 
     private string? _persistedIdle;
@@ -214,8 +223,27 @@ public partial class App : Application
         }
     }
 
+    /// <summary>
+    /// Windows chiede di chiudere la sessione (spegnimento, riavvio, disconnessione). WPF per impostazione
+    /// predefinita chiude l'app appena questo evento ritorna: l'effetto «a riposo» va applicato qui,
+    /// altrimenti la tastiera resta in modalità custom e dopo il riavvio è spenta.
+    /// </summary>
+    protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
+    {
+        OnWindowsSessionEnding("WPF " + e.ReasonSessionEnding);
+        base.OnSessionEnding(e);
+    }
+
+    private void OnWindowsSessionEnding(string source)
+    {
+        Log.Write($"Fine sessione ({source})");
+        ApplyIdleDefault();
+        try { Settings.Save(); } catch { }
+    }
+
     protected override void OnExit(ExitEventArgs e)
     {
+        Log.Write("Uscita");
         _tray?.Dispose();
         try { _mutex?.ReleaseMutex(); } catch { }
         _mutex?.Dispose();

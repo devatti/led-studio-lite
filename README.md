@@ -45,9 +45,10 @@ e può far seguire alle luci il ritmo della musica.
 - **LED accesi anche ad app chiusa**: in *Impostazioni › Quando LED Studio non è attivo* scegli colore fisso,
   respiro, arcobaleno o spenti. Quando esci da LED Studio o spegni il PC l'effetto viene passato ai
   dispositivi, che lo eseguono da soli. Quelli che lo salvano in memoria (es. Corsair Lighting Node) lo
-  mostrano anche all'accensione, prima dell'accesso a Windows. Per le tastiere Razer supportate (Cynosa
-  Chroma), che OpenRGB non sa salvare, LED Studio scrive l'effetto direttamente nella memoria della
-  tastiera, all'avvio e a ogni modifica, così resta anche dopo uno spegnimento brusco; la scheda indica dispositivo per dispositivo
+  mostrano anche all'accensione, prima dell'accesso a Windows. Per le periferiche Razer supportate
+  (tastiera Cynosa Chroma, mouse DeathAdder Elite), che OpenRGB non sa salvare, LED Studio scrive l'effetto
+  direttamente nella loro memoria, all'avvio e a ogni modifica, così resta anche dopo uno spegnimento
+  brusco. Gli eventi di uscita e spegnimento sono registrati in `%APPDATA%\LedStudio\ledstudio.log`; la scheda indica dispositivo per dispositivo
   cosa succede, e «Prova per 5 secondi» mostra il risultato.
 
 ## Installazione

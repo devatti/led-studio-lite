@@ -123,17 +123,24 @@ public sealed class OpenRgbBackend : IDisposable
             bool razer = RazerHid.CanPersist(d.Name);
             result.Add(new IdleSupport(d.Name, mode?.Name, mode?.Persists == true || (razer && mode is not null)));
             if (mode is null || !apply) continue;
-            if (IsConnected)
+            // Razer: prima di tutto, via HID e senza OpenRGB (veloce e indipendente dal server, che allo
+            // spegnimento può non rispondere); il comando salva l'effetto e lo rende anche attivo
+            bool done = false;
+            if (razer)
+            {
+                try { done = RazerHid.Persist(d.Name, fx, color); } catch { }
+                Log.Write($"  {d.Name}: Razer HID {(done ? "ok" : "non riuscito")}");
+            }
+            if (!done && IsConnected)
             {
                 try
                 {
                     await _client.UpdateModeAsync(d.Controller.Index, mode);
                     if (perLed) await _client.UpdateLedsAsync(d.Controller.Index, Enumerable.Repeat(color, d.LedCount).ToArray());
+                    Log.Write($"  {d.Name}: OpenRGB «{mode.Name}» ok");
                 }
-                catch { MarkFaulted(); }
+                catch (Exception ex) { MarkFaulted(); Log.Write($"  {d.Name}: OpenRGB errore {ex.Message}"); }
             }
-            // OpenRGB non salva nelle Razer: lo stesso effetto va scritto nella loro memoria (anche senza server)
-            if (razer) { try { RazerHid.Persist(d.Name, fx, color); } catch { } }
             d.ResetCustomMode();
         }
         return result;

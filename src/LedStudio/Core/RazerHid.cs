@@ -21,11 +21,12 @@ public static class RazerHid
     private const byte LedBacklight = 0x05;
 
     /// <summary>Periferiche note (dai dati di OpenRGB, RazerDevices.cpp): nome OpenRGB → PID, transaction id.</summary>
-    private sealed record Model(string Name, ushort Pid, byte TransactionId, byte LedId);
+    private sealed record Model(string Name, ushort Pid, byte TransactionId, params byte[] LedIds);
 
     private static readonly Model[] Models =
     {
         new("Razer Cynosa Chroma", 0x022A, 0x3F, LedBacklight),
+        new("Razer DeathAdder Elite", 0x005C, 0x3F, 0x01, 0x04), // rotella e logo: con il LED id 0 di OpenRGB il salvataggio non vale
     };
 
     private static Model? Find(string deviceName) =>
@@ -43,26 +44,31 @@ public static class RazerHid
         var m = Find(deviceName);
         if (m is null) return false;
 
-        // matrice estesa: classe 0x0F, comando 0x02 = effetto; argomenti [storage, led, id effetto, ...]
-        byte[] effect = fx switch
-        {
-            IdleEffect.Static => new byte[] { StorageSave, m.LedId, 0x01, 0x00, 0x00, 0x01, color.R, color.G, color.B },
-            IdleEffect.Breathing => new byte[] { StorageSave, m.LedId, 0x02, 0x01, 0x00, 0x01, color.R, color.G, color.B },
-            IdleEffect.Rainbow => new byte[] { StorageSave, m.LedId, 0x03, 0x00, 0x00, 0x00 },
-            _ => new byte[] { StorageSave, m.LedId, 0x00, 0x00, 0x00, 0x00 },
-        };
-        byte[] brightness = { StorageSave, m.LedId, 0xFF };
-
         foreach (var path in DevicePaths(m.Pid))
         {
             using var h = CreateFile(path, 0, FileShareRead | FileShareWrite, IntPtr.Zero, OpenExisting, 0, IntPtr.Zero);
             if (h.IsInvalid) continue;
-            if (!Send(h, m, 0x0F, 0x04, brightness)) continue; // interfaccia senza il canale di controllo Razer
-            System.Threading.Thread.Sleep(15);
-            if (Send(h, m, 0x0F, 0x02, effect)) return true;
+            bool ok = true;
+            foreach (var led in m.LedIds)
+            {
+                // matrice estesa: classe 0x0F, comando 0x04 = luminosità, 0x02 = effetto [storage, led, id effetto, ...]
+                if (!Send(h, m, 0x0F, 0x04, new byte[] { StorageSave, led, 0xFF })) { ok = false; break; }
+                System.Threading.Thread.Sleep(15);
+                if (!Send(h, m, 0x0F, 0x02, EffectArgs(led, fx, color))) { ok = false; break; }
+                System.Threading.Thread.Sleep(15);
+            }
+            if (ok) return true; // altrimenti interfaccia senza il canale di controllo Razer: si prova la successiva
         }
         return false;
     }
+
+    private static byte[] EffectArgs(byte led, IdleEffect fx, Rgb color) => fx switch
+    {
+        IdleEffect.Static => new byte[] { StorageSave, led, 0x01, 0x00, 0x00, 0x01, color.R, color.G, color.B },
+        IdleEffect.Breathing => new byte[] { StorageSave, led, 0x02, 0x01, 0x00, 0x01, color.R, color.G, color.B },
+        IdleEffect.Rainbow => new byte[] { StorageSave, led, 0x03, 0x00, 0x00, 0x00 },
+        _ => new byte[] { StorageSave, led, 0x00, 0x00, 0x00, 0x00 },
+    };
 
     /// <summary>Rapporto feature Razer da 91 byte (id 0 + 90), CRC = XOR dei byte 3..88.</summary>
     private static bool Send(SafeFileHandle h, Model m, byte cmdClass, byte cmdId, byte[] args)
@@ -78,13 +84,14 @@ public static class RazerHid
         r[89] = crc;
         if (!HidD_SetFeature(h, r, r.Length)) return false;
         // risposta: byte 1 = stato (2 = eseguito, 1 = occupato, 3 = errore, 5 = non supportato)
-        for (int attempt = 0; attempt < 5; attempt++)
+        // (alcuni mouse restituiscono ancora la risposta al comando precedente: si aspetta quella giusta)
+        for (int attempt = 0; attempt < 10; attempt++)
         {
             System.Threading.Thread.Sleep(10);
             var resp = new byte[91];
             if (!HidD_GetFeature(h, resp, resp.Length)) return true; // risposta non leggibile: comando comunque inviato
-            if (resp[1] == 0x02) return true;
-            if (resp[1] != 0x01) return false;
+            if (resp[1] == 0x01 || resp[7] != cmdClass || resp[8] != cmdId) continue;
+            return resp[1] == 0x02;
         }
         return false;
     }
