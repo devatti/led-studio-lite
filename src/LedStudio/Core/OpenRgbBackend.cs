@@ -120,17 +120,38 @@ public sealed class OpenRgbBackend : IDisposable
         {
             if (d.LedCount <= 0 || _settings.IsDisabled(d.Id)) continue;
             var mode = IdleLighting.Pick(d.Controller, fx, color, out bool perLed);
-            result.Add(new IdleSupport(d.Name, mode?.Name, mode?.Persists == true));
-            if (mode is null || !apply || !IsConnected) continue;
-            try
+            bool razer = RazerHid.CanPersist(d.Name);
+            result.Add(new IdleSupport(d.Name, mode?.Name, mode?.Persists == true || (razer && mode is not null)));
+            if (mode is null || !apply) continue;
+            if (IsConnected)
             {
-                await _client.UpdateModeAsync(d.Controller.Index, mode);
-                if (perLed) await _client.UpdateLedsAsync(d.Controller.Index, Enumerable.Repeat(color, d.LedCount).ToArray());
-                d.ResetCustomMode();
+                try
+                {
+                    await _client.UpdateModeAsync(d.Controller.Index, mode);
+                    if (perLed) await _client.UpdateLedsAsync(d.Controller.Index, Enumerable.Repeat(color, d.LedCount).ToArray());
+                }
+                catch { MarkFaulted(); }
             }
-            catch { MarkFaulted(); }
+            // OpenRGB non salva nelle Razer: lo stesso effetto va scritto nella loro memoria (anche senza server)
+            if (razer) { try { RazerHid.Persist(d.Name, fx, color); } catch { } }
+            d.ResetCustomMode();
         }
         return result;
+    }
+
+    /// <summary>
+    /// Scrive l'effetto «a riposo» nella memoria delle periferiche che OpenRGB non sa salvare (Razer), così
+    /// resta valido anche se LED Studio viene chiuso in modo brusco o il PC si spegne prima dell'uscita.
+    /// Cambia anche l'effetto attivo: il motore riprende il controllo al frame successivo.
+    /// </summary>
+    public void PersistIdle(IdleEffect fx, Rgb color)
+    {
+        foreach (var d in _devices.OfType<OpenRgbDevice>())
+        {
+            if (d.LedCount <= 0 || _settings.IsDisabled(d.Id) || !RazerHid.CanPersist(d.Name)) continue;
+            try { RazerHid.Persist(d.Name, fx, color); } catch { }
+            d.ResetCustomMode();
+        }
     }
 
     private bool TryLaunchServer()

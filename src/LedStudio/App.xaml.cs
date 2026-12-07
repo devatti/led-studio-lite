@@ -66,10 +66,11 @@ public partial class App : Application
         AutoStart.RefreshPath();
 
         _saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(600) };
-        _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Settings.Save(); };
+        _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Settings.Save(); PersistIdleIfChanged(); };
 
         _tray = new TrayIcon(this);
         Engine.Start();
+        Devices.DevicesChanged += PersistIdleIfChanged; // anche quando OpenRGB si collega dopo l'avvio
         _ = Task.Run(Devices.RefreshAsync);
         Devices.StartWatching(TimeSpan.FromSeconds(15));
         // spegnimento/riavvio/disconnessione: lascia ai dispositivi l'effetto «a riposo»
@@ -176,6 +177,23 @@ public partial class App : Application
         Thread.Sleep(120); // lascia finire l'eventuale frame in invio
         try { Task.Run(() => Devices.OpenRgb.ApplyIdleAsync(Settings.IdleEffect, Settings.IdleRgb, true)).Wait(3000); }
         catch { }
+    }
+
+    private string? _persistedIdle;
+
+    /// <summary>
+    /// Scrive subito l'effetto «a riposo» nelle periferiche che lo salvano (Razer), all'avvio e quando cambia:
+    /// così resta anche se l'app viene chiusa in modo brusco o il PC si spegne senza passare dall'uscita.
+    /// </summary>
+    private void PersistIdleIfChanged()
+    {
+        if (!Settings.IdleEnabled) { _persistedIdle = null; return; }
+        var fx = Settings.IdleEffect;
+        var color = Settings.IdleRgb;
+        string key = $"{fx}|{color.ToHex()}|{Devices.Devices.Count}";
+        if (key == _persistedIdle) return;
+        _persistedIdle = key;
+        _ = Task.Run(() => Devices.OpenRgb.PersistIdle(fx, color));
     }
 
     /// <summary>Mostra per qualche secondo l'effetto «a riposo» sui dispositivi, poi riprende gli effetti.</summary>
