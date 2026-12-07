@@ -76,7 +76,7 @@ public partial class MainWindow : Window
         RebuildThemeList();
 
         var ver = Assembly.GetExecutingAssembly().GetName().Version;
-        VersionText.Text = $"LED Studio {ver?.ToString(3)} · impostazioni in {AppSettings.Folder}";
+        VersionText.Text = $"LED Studio Lite {ver?.ToString(3)} · impostazioni in {AppSettings.Folder}";
 
         _previewTimer = new DispatcherTimer(DispatcherPriority.Render) { Interval = TimeSpan.FromMilliseconds(33) };
         _previewTimer.Tick += (_, _) => RenderPreview();
@@ -175,7 +175,7 @@ public partial class MainWindow : Window
         finally { _syncing = false; }
     }
 
-    // ---------- Quando LED Studio non è attivo ----------
+    // ---------- Quando LED Studio Lite non è attivo ----------
 
     private static readonly string[] IdlePalette =
         { "#00A0FF", "#00FFD0", "#00FF40", "#FFFFFF", "#FFB000", "#FF3000", "#FF0060", "#A040FF" };
@@ -392,7 +392,7 @@ public partial class MainWindow : Window
             glyph.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
             icon.Child = glyph;
 
-            var toggle = new CheckBox { IsChecked = enabled, Tag = d.Id, ToolTip = enabled ? "Controllato da LED Studio" : "Non controllato", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 8, 0, 0) };
+            var toggle = new CheckBox { IsChecked = enabled, Tag = d.Id, ToolTip = enabled ? "Controllato da LED Studio Lite" : "Non controllato", VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(8, 8, 0, 0) };
             toggle.Click += (_, _) =>
             {
                 S.SetEnabled((string)toggle.Tag, toggle.IsChecked == true);
@@ -667,7 +667,7 @@ public partial class MainWindow : Window
             delete.SetResourceReference(FontFamilyProperty, "IconFont");
             delete.Click += (_, _) =>
             {
-                if (MessageBox.Show(this, $"Eliminare il preset «{preset.Name}»?", "LED Studio",
+                if (MessageBox.Show(this, $"Eliminare il preset «{preset.Name}»?", "LED Studio Lite",
                         MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
                     _app.DeletePreset(preset);
             };
@@ -694,7 +694,7 @@ public partial class MainWindow : Window
         }
         bool exists = S.Presets.Exists(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
         if (exists && MessageBox.Show(this, $"Il preset «{name}» esiste già. Sovrascriverlo con le impostazioni attuali?",
-                "LED Studio", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                "LED Studio Lite", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         _app.SavePreset(name);
         PresetNameBox.Text = "";
     }
@@ -737,7 +737,7 @@ public partial class MainWindow : Window
     private void AutoStartBox_Click(object sender, RoutedEventArgs e)
     {
         try { AutoStart.Set(AutoStartBox.IsChecked == true); }
-        catch (Exception ex) { MessageBox.Show(this, ex.Message, "LED Studio", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        catch (Exception ex) { MessageBox.Show(this, ex.Message, "LED Studio Lite", MessageBoxButton.OK, MessageBoxImage.Warning); }
         AutoStartBox.IsChecked = AutoStart.IsEnabled;
     }
 

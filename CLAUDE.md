@@ -1,8 +1,12 @@
-# LED Studio
+# LED Studio Lite
 
 App desktop Windows per gestire i LED RGB del PC. Rileva l'hardware, applica 20 effetti (base, animati e a tempo di
 musica), salva preset e gira **in background con icona nella tray**, con
 **avvio automatico all'accesso**. Interfaccia e testi in **italiano**.
+
+Il nome visibile è «LED Studio Lite» (finestra, tray, installer, README). I nomi interni restano `LedStudio`
+(exe, namespace, valore Run, mutex, `%APPDATA%\LedStudio`, AppId dell'installer): non rinominarli, altrimenti
+gli aggiornamenti perdono impostazioni e avvio automatico.
 
 ## Requisiti fondamentali (non regredire)
 - **Tray + background**: chiudere la finestra la *nasconde* (`MainWindow.OnClosing`), l'app resta nella tray e
@@ -85,11 +89,11 @@ Se `dotnet` non è nel PATH: `C:\Program Files\dotnet\dotnet.exe`. Inno Setup è
 - I dispositivi controllabili arrivano da **OpenRGB** (scheda madre, RAM, GPU, ventole, periferiche) e da
   **Illuminazione dinamica** di Windows 11. Senza OpenRGB installato si vedono solo i dispositivi Dynamic Lighting.
 - OpenRGB deve girare **come amministratore** per accedere a SMBus (RAM, RGB della scheda madre).
-- Dynamic Lighting in background funziona solo se LED Studio è scelto come controller in
+- Dynamic Lighting in background funziona solo se LED Studio Lite è scelto come controller in
   Impostazioni › Personalizzazione › Illuminazione dinamica.
 - `UpdateLeds` di OpenRGB vuole esattamente `LedCount` colori; prima serve `SetCustomMode`.
 - **Zone ridimensionabili** (uscite ARGB della scheda madre, canali di hub come il Corsair Lighting Node Core):
-  OpenRGB le riporta a 0 LED finché non si indica cosa c'è collegato. LED Studio le mostra comunque (pannello
+  OpenRGB le riporta a 0 LED finché non si indica cosa c'è collegato. LED Studio Lite le mostra comunque (pannello
   «Configura uscite», con i preset in `LedPreset.All`), salva la scelta in `AppSettings.Zones` con chiave
   `<id dispositivo>#<indice zona>` e la reimposta con `ResizeZone` (pacchetto 1000) a ogni connessione
   (`OpenRgbBackend.ApplySavedZonesAsync`).

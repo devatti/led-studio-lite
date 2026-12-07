@@ -144,7 +144,7 @@ public partial class App : Application
         if (Settings.TrayHintShown) return;
         Settings.TrayHintShown = true;
         Settings.Save();
-        _tray?.ShowBalloon("LED Studio è ancora attivo",
+        _tray?.ShowBalloon("LED Studio Lite è ancora attivo",
             "Continua a gestire i LED in background. Usa l'icona nell'area di notifica per riaprirlo o uscire.");
     }
 

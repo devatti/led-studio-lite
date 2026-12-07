@@ -1,10 +1,10 @@
-# LED Studio
+# LED Studio Lite
 
 App per Windows che gestisce i LED RGB del PC (scheda madre, RAM, scheda video, ventole, tastiera, mouse)
 da un'unica finestra. Gira in background con un'icona nell'area di notifica, parte da sola all'accesso
 e può far seguire alle luci il ritmo della musica.
 
-![LED Studio](docs/screenshot.png)
+![LED Studio Lite](docs/screenshot.png)
 
 ## Funzioni
 
@@ -42,11 +42,11 @@ e può far seguire alle luci il ritmo della musica.
 - **Sempre attivo**: chiudendo la finestra l'app resta nell'area di notifica. Dal menu dell'icona: preset,
   effetti, accendi/spegni, avvio con Windows, esci.
 - **Avvio automatico** all'accesso a Windows, direttamente in background.
-- **LED accesi anche ad app chiusa**: in *Impostazioni › Quando LED Studio non è attivo* scegli colore fisso,
-  respiro, arcobaleno o spenti. Quando esci da LED Studio o spegni il PC l'effetto viene passato ai
+- **LED accesi anche ad app chiusa**: in *Impostazioni › Quando LED Studio Lite non è attivo* scegli colore fisso,
+  respiro, arcobaleno o spenti. Quando esci da LED Studio Lite o spegni il PC l'effetto viene passato ai
   dispositivi, che lo eseguono da soli. Quelli che lo salvano in memoria (es. Corsair Lighting Node) lo
   mostrano anche all'accensione, prima dell'accesso a Windows. Per le periferiche Razer supportate
-  (tastiera Cynosa Chroma, mouse DeathAdder Elite), che OpenRGB non sa salvare, LED Studio scrive l'effetto
+  (tastiera Cynosa Chroma, mouse DeathAdder Elite), che OpenRGB non sa salvare, LED Studio Lite scrive l'effetto
   direttamente nella loro memoria, all'avvio e a ogni modifica, così resta anche dopo uno spegnimento
   brusco. Gli eventi di uscita e spegnimento sono registrati in `%APPDATA%\LedStudio\ledstudio.log`; la scheda indica dispositivo per dispositivo
   cosa succede, e «Prova per 5 secondi» mostra il risultato.
@@ -55,10 +55,10 @@ e può far seguire alle luci il ritmo della musica.
 
 1. Scarica ed esegui `LedStudio-Setup-<versione>.exe` (non serve installare .NET).
 2. Per controllare scheda madre, RAM, GPU e ventole installa anche [OpenRGB](https://openrgb.org):
-   LED Studio lo trova e lo avvia da solo. Per RAM e RGB della scheda madre OpenRGB deve girare
+   LED Studio Lite lo trova e lo avvia da solo. Per RAM e RGB della scheda madre OpenRGB deve girare
    **come amministratore**.
 3. Per le periferiche compatibili con l'Illuminazione dinamica di Windows 11 non serve altro. Perché
-   LED Studio le controlli anche in background, sceglilo come app di controllo in
+   LED Studio Lite le controlli anche in background, sceglilo come app di controllo in
    *Impostazioni › Personalizzazione › Illuminazione dinamica*.
 
 Se un altro software RGB (iCUE, Synapse, Armoury Crate…) è attivo, può contendersi il controllo dei LED.

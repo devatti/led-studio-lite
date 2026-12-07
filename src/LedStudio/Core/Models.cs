@@ -97,7 +97,7 @@ public sealed record LedLayout(LedPos[] Positions, bool Is2D)
     }
 }
 
-/// <summary>Un dispositivo LED controllabile da LED Studio.</summary>
+/// <summary>Un dispositivo LED controllabile da LED Studio Lite.</summary>
 public interface ILightDevice
 {
     /// <summary>Disposizione dei LED; null = lineare.</summary>

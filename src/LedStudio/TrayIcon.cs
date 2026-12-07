@@ -21,7 +21,7 @@ public sealed class TrayIcon : IDisposable
         _app = app;
 
         var menu = new Forms.ContextMenuStrip { ShowImageMargin = false, ShowCheckMargin = true };
-        menu.Items.Add(new Forms.ToolStripMenuItem("Apri LED Studio", null, (_, _) => _app.ShowMainWindow()) { Font = new Font(menu.Font, FontStyle.Bold) });
+        menu.Items.Add(new Forms.ToolStripMenuItem("Apri LED Studio Lite", null, (_, _) => _app.ShowMainWindow()) { Font = new Font(menu.Font, FontStyle.Bold) });
         menu.Items.Add(new Forms.ToolStripSeparator());
         _toggle = new Forms.ToolStripMenuItem("LED accesi", null, (_, _) => _app.ToggleLights());
         menu.Items.Add(_toggle);
@@ -49,7 +49,7 @@ public sealed class TrayIcon : IDisposable
         _icon = new Forms.NotifyIcon
         {
             Icon = LoadIcon(),
-            Text = "LED Studio",
+            Text = "LED Studio Lite",
             ContextMenuStrip = menu,
             Visible = true
         };

@@ -62,7 +62,7 @@ public sealed class OpenRgbClient : IDisposable
                 var reply = await ReadReplyAsync(ReqProtocolVersion, 1000);
                 Protocol = Math.Min(MaxProtocol, BitConverter.ToUInt32(reply, 0));
             }
-            await SendAsync(0, SetClientName, Encoding.ASCII.GetBytes("LED Studio\0"));
+            await SendAsync(0, SetClientName, Encoding.ASCII.GetBytes("LED Studio Lite\0"));
             return true;
         }
         catch

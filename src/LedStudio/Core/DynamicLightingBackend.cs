@@ -8,7 +8,7 @@ namespace LedStudio.Core;
 
 /// <summary>
 /// Backend nativo Windows 11 "Illuminazione dinamica" (HID LampArray): tastiere, mouse e
-/// periferiche compatibili, senza software di terze parti. Quando LED Studio è in background
+/// periferiche compatibili, senza software di terze parti. Quando LED Studio Lite è in background
 /// Windows concede il controllo solo se l'app è scelta come controller in
 /// Impostazioni › Personalizzazione › Illuminazione dinamica.
 /// </summary>

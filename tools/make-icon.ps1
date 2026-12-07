@@ -1,4 +1,4 @@
-﻿# Genera l'icona di LED Studio (anello RGB luminoso su fondo scuro) in formato .ico multi-risoluzione + PNG.
+﻿# Genera l'icona di LED Studio Lite (anello RGB luminoso su fondo scuro) in formato .ico multi-risoluzione + PNG.
 param([string]$OutDir = (Join-Path $PSScriptRoot '..\src\LedStudio\Assets'))
 
 Add-Type -AssemblyName System.Drawing

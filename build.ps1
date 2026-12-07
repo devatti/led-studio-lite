@@ -1,4 +1,4 @@
-# Compila LED Studio, lo pubblica (self-contained, non serve installare .NET) e crea l'installer in dist\.
+# Compila LED Studio Lite, lo pubblica (self-contained, non serve installare .NET) e crea l'installer in dist\.
 param(
     [string]$Version = "1.0.0",
     [switch]$SkipInstaller

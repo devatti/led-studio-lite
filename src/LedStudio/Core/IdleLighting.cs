@@ -3,7 +3,7 @@ using System.Linq;
 
 namespace LedStudio.Core;
 
-/// <summary>Effetto lasciato ai dispositivi quando LED Studio non è in esecuzione.</summary>
+/// <summary>Effetto lasciato ai dispositivi quando LED Studio Lite non è in esecuzione.</summary>
 public enum IdleEffect { Static, Breathing, Rainbow, Off }
 
 /// <summary>Esito per un dispositivo: la modalità hardware usata (null se non ne ha una adatta).</summary>

@@ -148,7 +148,7 @@ public sealed class OpenRgbBackend : IDisposable
 
     /// <summary>
     /// Scrive l'effetto «a riposo» nella memoria delle periferiche che OpenRGB non sa salvare (Razer), così
-    /// resta valido anche se LED Studio viene chiuso in modo brusco o il PC si spegne prima dell'uscita.
+    /// resta valido anche se LED Studio Lite viene chiuso in modo brusco o il PC si spegne prima dell'uscita.
     /// Cambia anche l'effetto attivo: il motore riprende il controllo al frame successivo.
     /// </summary>
     public void PersistIdle(IdleEffect fx, Rgb color)
