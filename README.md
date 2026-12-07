@@ -53,7 +53,8 @@ e può far seguire alle luci il ritmo della musica.
 
 ## Installazione
 
-1. Scarica ed esegui `LedStudio-Setup-<versione>.exe` (non serve installare .NET).
+1. Scarica ed esegui `LedStudio-Setup-<versione>.exe` dalla pagina *Releases* (non serve installare .NET),
+   oppure compilalo dal codice come spiegato più sotto.
 2. Per controllare scheda madre, RAM, GPU e ventole installa anche [OpenRGB](https://openrgb.org):
    LED Studio Lite lo trova e lo avvia da solo. Per RAM e RGB della scheda madre OpenRGB deve girare
    **come amministratore**.
@@ -84,3 +85,13 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version 1.0.1   # publish 
 | `build.ps1` | Compila e crea l'installer |
 
 Le impostazioni (effetto, preset, uscite configurate, tema) sono in `%APPDATA%\LedStudio\settings.json`.
+
+## Licenza
+
+Pubblico dominio, con [The Unlicense](LICENSE): puoi copiare, modificare, distribuire e vendere il codice,
+per qualsiasi scopo, senza chiedere permesso e senza obbligo di citare l'autore. Il software è fornito così
+com'è, senza garanzie.
+
+L'installer include alcune librerie con licenza MIT (NAudio, System.Management, runtime .NET): vedi
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). Razer, Corsair, ASUS e gli altri nomi citati sono marchi dei
+rispettivi proprietari; LED Studio Lite è un progetto indipendente e non è affiliato a nessuno di loro.

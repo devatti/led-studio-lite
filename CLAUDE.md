@@ -8,6 +8,10 @@ Il nome visibile è «LED Studio Lite» (finestra, tray, installer, README). I n
 (exe, namespace, valore Run, mutex, `%APPDATA%\LedStudio`, AppId dell'installer): non rinominarli, altrimenti
 gli aggiornamenti perdono impostazioni e avvio automatico.
 
+Il repository è **pubblico**, con licenza **The Unlicense** (`LICENSE`, pubblico dominio). Niente dati personali
+nei file (percorsi utente, seriali, email); una nuova libreria va aggiunta a `THIRD-PARTY-NOTICES.md`, che
+l'installer copia nella cartella dell'app insieme a `LICENSE.txt`.
+
 ## Requisiti fondamentali (non regredire)
 - **Tray + background**: chiudere la finestra la *nasconde* (`MainWindow.OnClosing`), l'app resta nella tray e
   continua ad applicare gli effetti. Si esce solo da «Esci» nel menu della tray (`App.ExitApplication`).
