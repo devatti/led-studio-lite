@@ -32,8 +32,12 @@ SOFTWARE.
 ```
 
 OpenRGB non è incluso: è un programma separato (GPL-2.0) che LED Studio Lite usa tramite il suo server SDK in
-rete locale. Il supporto diretto alle periferiche Razer (`Core/RazerHid.cs`) è scritto da zero a partire dal
-formato dei comandi documentato pubblicamente.
+rete locale. L'SDK ASUS Aura non è incluso: LED Studio Lite usa quello installato con Armoury Crate
+(oggetto COM `aura.sdk.1`), se presente. Il supporto diretto alle periferiche Razer (`Core/RazerHid.cs`) è scritto da zero a partire dal
+formato dei comandi documentato pubblicamente. Allo stesso modo il driver delle tastiere ASUS ROG Falchion
+(`Core/AsusKeyboardHid.cs`) è scritto da zero dal formato dei comandi descritto in
+[rog-falchion-macos-control](https://github.com/molson504x/rog-falchion-macos-control) (`docs/PROTOCOL.md`, MPL-2.0),
+senza riusarne il codice.
 
 Razer, Corsair, ASUS, ROG e gli altri nomi di prodotti sono marchi dei rispettivi proprietari. LED Studio Lite è
 un progetto indipendente, non affiliato né approvato da questi produttori.

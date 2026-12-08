@@ -71,6 +71,22 @@ l'installer copia nella cartella dell'app insieme a `LICENSE.txt`.
   - `Core/Log.cs` — `%APPDATA%\LedStudio\ledstudio.log`: avvio, fine sessione, esito dell'effetto a riposo.
   - `Core/DynamicLightingBackend.cs` — Windows 11 Illuminazione dinamica (`Windows.Devices.Lights.LampArray`).
     `LampArray.IsAvailable` non esiste nell'SDK 22621: usare `IsEnabled`.
+  - `Core/AsusAuraBackend.cs` — SDK ASUS Aura (COM `aura.sdk.1`, installato con Armoury Crate / LightingService,
+    non distribuito con l'app) per le periferiche ASUS che OpenRGB non supporta (ROG Falchion Ace `0B05:1A64`).
+    Late binding con `dynamic`, tutte le chiamate su un thread STA dedicato; colori al massimo ogni 50 ms,
+    `Color` = 0x00BBGGRR (ripiego su `Red/Green/Blue`). `SwitchMode()` toglie i LED ad Armoury Crate,
+    `ReleaseControl(0)` glieli rende: all'uscita (`Dispose`) e in `OnWindowsSessionEnding`. Disattivabile con
+    `AppSettings.UseAsusAura`. Non provato su hardware reale al momento della scrittura: il log riporta
+    dispositivi, tipo e LED trovati.
+  - `Core/AsusKeyboardHid.cs` — driver HID diretto per ROG Falchion (`0B05:193C` cavo, `193E` ricevitore) e
+    Falchion Ace (`1A64`, stesso protocollo, provata e funzionante). Scritto dal formato dei comandi documentato
+    pubblicamente (non da codice GPL): report di output da 65 byte (id 0 + 64) sull'interfaccia usage page 0xFF00;
+    `51 2C <mode> 00 <speed> <bright 0..100> <colorMode> <dir> 02 R G B` = effetto (0x0F = Direct, prima dei
+    colori per tasto), `C0 81 n 00` + n×(id R G B) con n ≤ 15 = colori, `50 55` = salva, `12 00` = firmware
+    (loggato all'apertura per capire se il protocollo corrisponde). Id LED = colonna×8 + riga (15×5): nell'app il
+    LED i è colonna i/5, riga i%5, con layout 2D. I colori per tasto non restano in memoria: si salva (`50 55`)
+    solo l'effetto a riposo, da `PersistIdleIfChanged`, e mai in modalità Direct. Saltata se la stessa tastiera è
+    già in OpenRGB o nell'SDK Aura. `Core/HidNative.cs` = enumerazione HID con capacità (usage page, lunghezze).
   - `Core/HardwareScanner.cs` — WMI (scheda madre, GPU, RAM, USB per VID di produttori RGB), solo informativo.
   - `Core/AppSettings.cs` — JSON in `%APPDATA%\LedStudio\settings.json`; preset (`LightPreset`) con i predefiniti
     inseriti una sola volta (`PresetsSeeded`).

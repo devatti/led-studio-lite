@@ -465,6 +465,12 @@
                                             <TextBlock Text="Riconnetti"/>
                                         </StackPanel>
                                     </Button>
+
+                                    <TextBlock Text="ASUS AURA" Style="{StaticResource SectionTitle}" Margin="0,22,0,0"/>
+                                    <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0"
+                                               Text="Periferiche ASUS che OpenRGB non supporta (es. ROG Falchion Ace), tramite l'SDK Aura installato con Armoury Crate. Mentre LED Studio Lite è attivo Armoury Crate non comanda i LED; all'uscita torna il suo effetto."/>
+                                    <CheckBox x:Name="UseAsusAuraBox" Margin="0,12,0,0" Click="Settings_Changed"
+                                              Content="Usa l'SDK ASUS Aura (Armoury Crate)"/>
                                 </StackPanel>
                             </Border>
                         </Grid>

@@ -32,6 +32,9 @@ public sealed class AppSettings
     public string? OpenRgbPath { get; set; }
     public bool LaunchOpenRgb { get; set; } = true;
 
+    /// <summary>Usa l'SDK ASUS Aura di Armoury Crate (periferiche ASUS che OpenRGB non supporta).</summary>
+    public bool UseAsusAura { get; set; } = true;
+
     /// <summary>Tema dell'interfaccia (id di <c>Themes.All</c>).</summary>
     public string Theme { get; set; } = "neon";
 

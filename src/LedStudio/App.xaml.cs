@@ -182,7 +182,11 @@ public partial class App : Application
         Log.Write($"Effetto a riposo {Settings.IdleEffect} {Settings.IdleRgb.ToHex()}");
         try
         {
-            var task = Task.Run(() => Devices.OpenRgb.ApplyIdleAsync(Settings.IdleEffect, Settings.IdleRgb, true));
+            var task = Task.Run(async () =>
+            {
+                Devices.AsusHid.ApplyIdle(Settings.IdleEffect, Settings.IdleRgb, save: false); // già salvato da PersistIdleIfChanged
+                await Devices.OpenRgb.ApplyIdleAsync(Settings.IdleEffect, Settings.IdleRgb, true);
+            });
             Log.Write(task.Wait(3000) ? "Effetto a riposo applicato" : "Effetto a riposo: tempo scaduto");
         }
         catch (Exception ex) { Log.Write("Effetto a riposo: errore " + ex.Message); }
@@ -202,7 +206,11 @@ public partial class App : Application
         string key = $"{fx}|{color.ToHex()}|{Devices.Devices.Count}";
         if (key == _persistedIdle) return;
         _persistedIdle = key;
-        _ = Task.Run(() => Devices.OpenRgb.PersistIdle(fx, color));
+        _ = Task.Run(() =>
+        {
+            Devices.OpenRgb.PersistIdle(fx, color);
+            Devices.AsusHid.ApplyIdle(fx, color, save: true); // in memoria; poi gli effetti riprendono in modalità Direct
+        });
     }
 
     /// <summary>Mostra per qualche secondo l'effetto «a riposo» sui dispositivi, poi riprende gli effetti.</summary>
@@ -213,6 +221,7 @@ public partial class App : Application
         {
             await Task.Delay(120);
             var result = await Task.Run(() => Devices.OpenRgb.ApplyIdleAsync(Settings.IdleEffect, Settings.IdleRgb, true));
+            result.AddRange(Devices.AsusHid.ApplyIdle(Settings.IdleEffect, Settings.IdleRgb, save: false));
             await Task.Delay(seconds * 1000);
             return result;
         }
@@ -237,6 +246,7 @@ public partial class App : Application
     private void OnWindowsSessionEnding(string source)
     {
         Log.Write($"Fine sessione ({source})");
+        Devices.Aura.Release(); // Armoury Crate rimette subito il suo effetto (veloce, prima dell'effetto a riposo)
         ApplyIdleDefault();
         try { Settings.Save(); } catch { }
     }

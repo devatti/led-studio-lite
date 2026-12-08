@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -16,9 +17,13 @@ public sealed class DeviceManager : IDisposable
     {
         OpenRgb = new OpenRgbBackend(settings);
         DynamicLighting = new DynamicLightingBackend();
+        Aura = new AsusAuraBackend(settings);
+        AsusHid = new AsusKeyboardHid();
     }
 
     public OpenRgbBackend OpenRgb { get; }
+    public AsusAuraBackend Aura { get; }
+    public AsusKeyboardHid AsusHid { get; }
     public DynamicLightingBackend DynamicLighting { get; }
     public IReadOnlyList<ILightDevice> Devices => _devices;
 
@@ -32,7 +37,13 @@ public sealed class DeviceManager : IDisposable
         {
             var list = new List<ILightDevice>();
             list.AddRange(await DynamicLighting.DiscoverAsync());
-            list.AddRange(await OpenRgb.DiscoverAsync());
+            var openRgb = await OpenRgb.DiscoverAsync();
+            list.AddRange(openRgb);
+            var aura = await Aura.DiscoverAsync();
+            list.AddRange(aura);
+            // tastiere ASUS via HID: non se le gestisce già OpenRGB o l'SDK Aura (si contenderebbero i LED)
+            var hid = await AsusHid.DiscoverAsync(openRgb.OfType<OpenRgbDevice>().Select(d => d.Controller.Location));
+            if (!aura.Any(d => d.Name.Contains("Falchion", StringComparison.OrdinalIgnoreCase))) list.AddRange(hid);
             _devices = list;
         }
         finally { _refreshLock.Release(); }
@@ -60,5 +71,7 @@ public sealed class DeviceManager : IDisposable
     {
         _cts.Cancel();
         OpenRgb.Dispose();
+        Aura.Dispose(); // restituisce i LED ad Armoury Crate
+        AsusHid.Dispose();
     }
 }

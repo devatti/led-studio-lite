@@ -167,6 +167,7 @@ public partial class MainWindow : Window
 
             AutoStartBox.IsChecked = AutoStart.IsEnabled;
             LaunchOpenRgbBox.IsChecked = S.LaunchOpenRgb;
+            UseAsusAuraBox.IsChecked = S.UseAsusAura;
             if (!OpenRgbPathBox.IsKeyboardFocusWithin) OpenRgbPathBox.Text = S.OpenRgbPath ?? _app.Devices.OpenRgb.FindOpenRgb() ?? "";
             if (!HostBox.IsKeyboardFocusWithin) HostBox.Text = S.OpenRgbHost;
             if (!PortBox.IsKeyboardFocusWithin) PortBox.Text = S.OpenRgbPort.ToString();
@@ -500,7 +501,7 @@ public partial class MainWindow : Window
     {
         var orgb = _app.Devices.OpenRgb.Status;
         var dl = _app.Devices.DynamicLighting.Status;
-        BackendText.Text = $"OpenRGB: {orgb}\nIlluminazione dinamica: {dl}";
+        BackendText.Text = $"OpenRGB: {orgb}\nIlluminazione dinamica: {dl}\nASUS Aura: {_app.Devices.Aura.Status}\nTastiere ASUS (HID): {_app.Devices.AsusHid.Status}";
         int leds = devices.Sum(x => x.LedCount);
         StatusText.Text = devices.Count == 0 ? "Nessun dispositivo" : $"{devices.Count} dispositivi · {leds} LED";
         DeviceSummary.Text = devices.Count == 0 ? "Nessun dispositivo controllabile" : $"{devices.Count} collegati · {leds} LED in totale";
@@ -745,6 +746,9 @@ public partial class MainWindow : Window
     {
         if (_syncing) return;
         S.LaunchOpenRgb = LaunchOpenRgbBox.IsChecked == true;
+        bool auraChanged = S.UseAsusAura != (UseAsusAuraBox.IsChecked == true);
+        S.UseAsusAura = UseAsusAuraBox.IsChecked == true;
+        if (auraChanged) _ = Task.Run(_app.Devices.RefreshAsync); // attiva o restituisce subito i LED ad Armoury Crate
         var path = OpenRgbPathBox.Text.Trim();
         S.OpenRgbPath = path.Length == 0 ? null : path;
         if (!string.IsNullOrWhiteSpace(HostBox.Text)) S.OpenRgbHost = HostBox.Text.Trim();

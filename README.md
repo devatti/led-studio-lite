@@ -10,7 +10,9 @@ e può far seguire alle luci il ritmo della musica.
 
 - **Rilevamento dei dispositivi** tramite [OpenRGB](https://openrgb.org) (centinaia di dispositivi: ASUS Aura,
   MSI Mystic Light, Gigabyte RGB Fusion, ASRock Polychrome, Corsair, Razer, Logitech, SteelSeries…) e
-  tramite l'**Illuminazione dinamica** di Windows 11.
+  tramite l'**Illuminazione dinamica** di Windows 11. Le periferiche ASUS Aura Sync che OpenRGB non supporta
+  (es. ROG Falchion Ace) passano dall'**SDK ASUS Aura** installato con Armoury Crate. Le tastiere **ROG Falchion**
+  e **Falchion Ace** sono comandate anche direttamente via USB, senza nessun altro software.
 - **Hardware rilevato**: elenco di scheda madre, GPU, RAM e periferiche USB di produttori RGB, anche quelle
   non ancora controllabili.
 - **46 effetti** con anteprima dal vivo, colori, velocità e luminosità regolabili:
@@ -61,6 +63,10 @@ e può far seguire alle luci il ritmo della musica.
 3. Per le periferiche compatibili con l'Illuminazione dinamica di Windows 11 non serve altro. Perché
    LED Studio Lite le controlli anche in background, sceglilo come app di controllo in
    *Impostazioni › Personalizzazione › Illuminazione dinamica*.
+4. Le tastiere ASUS ROG Falchion e Falchion Ace funzionano senza altri programmi; chiudi Armoury Crate, che altrimenti
+   si contende i LED. Per le altre periferiche ASUS che OpenRGB non riconosce lascia installato **Armoury Crate**:
+   LED Studio Lite usa il suo SDK Aura e, mentre è attivo, prende il controllo dei LED; all'uscita torna
+   l'effetto di Armoury Crate. Si può disattivare in *Impostazioni › ASUS Aura*.
 
 Se un altro software RGB (iCUE, Synapse, Armoury Crate…) è attivo, può contendersi il controllo dei LED.
 
@@ -79,7 +85,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1 -Version 1.0.1   # publish 
 | Percorso | Contenuto |
 |---|---|
 | `src/LedStudio/` | App WPF .NET 8: finestra, icona nella tray, avvio |
-| `src/LedStudio/Core/` | Backend OpenRGB e Illuminazione dinamica, effetti, analisi audio, impostazioni |
+| `src/LedStudio/Core/` | Backend OpenRGB, Illuminazione dinamica e ASUS Aura, effetti, analisi audio, impostazioni |
 | `installer/` | Script Inno Setup |
 | `tools/make-icon.ps1` | Genera l'icona dell'app |
 | `build.ps1` | Compila e crea l'installer |
