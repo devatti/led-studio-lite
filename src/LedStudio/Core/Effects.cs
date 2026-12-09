@@ -50,6 +50,26 @@ public static class Effects
         new(EffectKind.Candle, "Candela", EffectGroup.Animated, false, false, "Luce calda che tremola"),
         new(EffectKind.Heartbeat, "Battito cardiaco", EffectGroup.Animated, true, false, "Doppio battito come un cuore"),
         new(EffectKind.Blocks, "Blocchi", EffectGroup.Animated, false, false, "Blocchi di colore che cambiano a scatti"),
+        new(EffectKind.DualBreathing, "Respiro doppio", EffectGroup.Animated, true, true, "Respiro che alterna il colore 1 e il colore 2"),
+        new(EffectKind.ColorWipe, "Riempimento", EffectGroup.Animated, true, true, "Un colore riempie i LED, poi l'altro"),
+        new(EffectKind.Ocean, "Oceano", EffectGroup.Animated, false, false, "Onde blu e turchesi con creste di schiuma"),
+        new(EffectKind.Sunset, "Tramonto", EffectGroup.Animated, false, false, "Dal giallo all'arancio al viola, che ondeggia piano"),
+        new(EffectKind.Fireworks, "Fuochi d'artificio", EffectGroup.Animated, false, false, "Esplosioni colorate che si allargano e svaniscono"),
+        new(EffectKind.Snow, "Neve", EffectGroup.Animated, false, false, "Fiocchi bianchi che scendono lenti nella notte"),
+        new(EffectKind.Rain, "Pioggia", EffectGroup.Animated, true, false, "Gocce del colore scelto che cadono veloci"),
+        new(EffectKind.Fireflies, "Lucciole", EffectGroup.Animated, false, false, "Lucine che vagano e si accendono nel buio"),
+        new(EffectKind.Galaxy, "Galassia", EffectGroup.Animated, false, false, "Nebulose viola e blu con stelle che brillano"),
+        new(EffectKind.Ice, "Ghiaccio", EffectGroup.Animated, false, false, "Riflessi freddi bianchi e azzurri"),
+        new(EffectKind.Kaleidoscope, "Caleidoscopio", EffectGroup.Animated, false, false, "Disegni colorati simmetrici che ruotano"),
+        new(EffectKind.Spiral, "Spirale", EffectGroup.Animated, false, false, "Arcobaleno che gira attorno al centro"),
+        new(EffectKind.Tunnel, "Tunnel", EffectGroup.Animated, false, false, "Anelli arcobaleno che escono dal centro"),
+        new(EffectKind.Radar, "Radar", EffectGroup.Animated, true, false, "Un fascio che ruota lasciando una scia, con qualche bersaglio"),
+        new(EffectKind.Neon, "Insegna al neon", EffectGroup.Animated, true, false, "Luce fissa che ogni tanto sfarfalla"),
+        new(EffectKind.Glitch, "Glitch", EffectGroup.Animated, true, true, "Colore 1 disturbato da bande del colore 2"),
+        new(EffectKind.Mosaic, "Mosaico", EffectGroup.Animated, false, false, "Ogni LED sfuma da un colore casuale all'altro"),
+        new(EffectKind.Pastel, "Pastelli", EffectGroup.Animated, false, false, "Arcobaleno di tinte tenui che fluttua"),
+        new(EffectKind.Christmas, "Natale", EffectGroup.Animated, false, false, "Rosso e verde che si scambiano, con scintille dorate"),
+        new(EffectKind.Tricolore, "Tricolore", EffectGroup.Animated, false, false, "Verde, bianco e rosso: una bandiera che sventola"),
 
         new(EffectKind.MusicPulse, "Pulsazione", EffectGroup.Music, true, false, "Il colore si accende a ogni battito"),
         new(EffectKind.MusicBeatColor, "Colore a tempo", EffectGroup.Music, false, false, "Cambia colore a ogni battito"),
@@ -61,6 +81,12 @@ public static class Effects
         new(EffectKind.BeatRipple, "Onda sul battito", EffectGroup.Music, false, false, "Ogni battito fa partire un'onda dal centro"),
         new(EffectKind.MusicFire, "Fuoco a ritmo", EffectGroup.Music, false, false, "Fiamme che crescono col volume"),
         new(EffectKind.MusicConfetti, "Coriandoli a ritmo", EffectGroup.Music, false, false, "Più scintille quanto più la musica è forte"),
+        new(EffectKind.BeatStrobe, "Stroboscopio a ritmo", EffectGroup.Music, true, false, "Lampo secco a ogni battito, raffiche quando la musica è forte"),
+        new(EffectKind.BassCenter, "Bassi dal centro", EffectGroup.Music, true, true, "Un alone che si allarga dal centro coi bassi"),
+        new(EffectKind.MusicHue, "Tonalità", EffectGroup.Music, false, false, "Il colore segue il suono: rosso coi bassi, viola con gli alti"),
+        new(EffectKind.TrebleSparkle, "Scintille sugli alti", EffectGroup.Music, true, false, "Fondo che pulsa coi bassi e scintille bianche sugli alti"),
+        new(EffectKind.BeatChase, "Inseguimento a ritmo", EffectGroup.Music, false, false, "Blocchi arcobaleno che avanzano di un passo a ogni battito"),
+        new(EffectKind.MusicPlasma, "Plasma a ritmo", EffectGroup.Music, false, false, "Plasma psichedelico che corre e si illumina con la musica"),
 
         new(EffectKind.MusicVu, "VU meter", EffectGroup.Vu, false, false, "Barra che si riempie col volume lungo i LED"),
         new(EffectKind.VuHorizontal, "VU orizzontale", EffectGroup.Vu, false, false, "Si riempie da sinistra a destra, con indicatore di picco"),
@@ -69,6 +95,9 @@ public static class Effects
         new(EffectKind.VuStereo, "VU stereo", EffectGroup.Vu, false, false, "Canale sinistro a sinistra, destro a destra"),
         new(EffectKind.VuColor, "VU a colori", EffectGroup.Vu, true, true, "Barra sfumata dal colore 1 al colore 2"),
         new(EffectKind.Equalizer, "Equalizzatore", EffectGroup.Vu, false, false, "Barre di frequenza: colonne sulla tastiera, segmenti sulle strisce"),
+        new(EffectKind.EqualizerMirror, "Equalizzatore a specchio", EffectGroup.Vu, false, false, "Bassi al centro, barre che crescono verso l'alto e verso il basso"),
+        new(EffectKind.VuRainbow, "VU arcobaleno", EffectGroup.Vu, false, false, "Barra del volume con tutti i colori dell'arcobaleno"),
+        new(EffectKind.VuRadial, "VU circolare", EffectGroup.Vu, false, false, "Il volume si allarga in cerchio dal centro della tastiera"),
     };
 
     public static EffectInfo Info(EffectKind kind) => All.FirstOrDefault(e => e.Kind == kind) ?? All[0];
@@ -122,7 +151,7 @@ public static class Effects
             {
                 double cycle = t * hz * 0.6;
                 double f = 0.5 - 0.5 * Math.Cos(2 * Math.PI * cycle);
-                o.Fill(Rgb.FromHsv(Math.Floor(cycle + 0.5) * 67, 1, 1).Scale(0.03 + 0.97 * f * f));
+                o.Fill(Rgb.FromHsv(Math.Floor(cycle) * 67, 1, 1).Scale(0.03 + 0.97 * f * f)); // cambia colore quando è spento
                 break;
             }
 
@@ -360,13 +389,7 @@ public static class Effects
             case EffectKind.Plasma:
             {
                 double tt = t * (0.3 + hz * 2);
-                for (int i = 0; i < n; i++)
-                {
-                    double x = pos[i].X * 6, y = pos[i].Y * 6;
-                    double v = Math.Sin(x + tt) + Math.Sin((x + y) * 0.7 - tt * 1.3)
-                             + Math.Sin(Math.Sqrt(x * x + y * y + 1) * 1.2 + tt * 0.7);
-                    o[i] = Rgb.FromHsv((v + 3) / 6 * 360 + tt * 15, 1, 1);
-                }
+                for (int i = 0; i < n; i++) o[i] = Rgb.FromHsv(PlasmaHue(pos[i], tt), 1, 1);
                 break;
             }
 
@@ -616,6 +639,426 @@ public static class Effects
                 break;
             }
 
+            // ---------- animati (terza serie) ----------
+
+            case EffectKind.DualBreathing:
+            {
+                double cycle = t * hz * 0.6;
+                double f = 0.5 - 0.5 * Math.Cos(2 * Math.PI * cycle);
+                var col = ((long)Math.Floor(cycle) & 1) == 0 ? c1 : c2;   // cambia colore quando è spento
+                o.Fill(col.Scale(0.03 + 0.97 * f * f));
+                break;
+            }
+
+            case EffectKind.ColorWipe:
+            {
+                double ph = Frac(t * hz * 0.4);
+                double p = Frac(ph * 2) * 1.2 - 0.1;
+                bool second = ph >= 0.5;
+                Rgb fill = second ? c2 : c1, old = second ? c1 : c2;
+                for (int i = 0; i < n; i++)
+                    o[i] = Rgb.Lerp(old, fill, Math.Clamp((p - pos[i].X) * res + 0.5, 0, 1));
+                break;
+            }
+
+            case EffectKind.Ocean:
+            {
+                double tt = t * (0.15 + hz * 0.9);
+                for (int i = 0; i < n; i++)
+                {
+                    double x = is2D ? pos[i].X * 5 : i / span * 5, y = is2D ? pos[i].Y * 2 : 0;
+                    double w = Noise(x - tt, y + tt * 0.4) * 0.6 + Noise(x * 2.3 + 11, y * 2 - tt * 1.5) * 0.4;
+                    var water = Rgb.Lerp(new Rgb(0, 15, 90), new Rgb(0, 150, 180), w);
+                    double foam = Math.Clamp((w - 0.66) * 4, 0, 1);
+                    o[i] = Rgb.Lerp(water, new Rgb(190, 240, 255), foam * foam);
+                }
+                break;
+            }
+
+            case EffectKind.Sunset:
+            {
+                double sway = 0.12 * Math.Sin(2 * Math.PI * t * hz * 0.15);
+                for (int i = 0; i < n; i++)
+                {
+                    double x = is2D ? pos[i].X * 3 : i / span * 3;
+                    double u = 1 - pos[i].Y + sway + 0.2 * (Noise(x, t * (0.1 + hz * 0.5)) - 0.5);
+                    o[i] = Palette(SunsetStops, u);
+                }
+                break;
+            }
+
+            case EffectKind.Fireworks:
+            {
+                o.Fill(Rgb.Black);
+                double dur = 1.8 / (0.4 + hz);
+                double w = is2D ? 0.08 : Math.Max(0.04, 1.5 / n);
+                for (int k = 0; k < 3; k++)
+                {
+                    double x = t / dur + k / 3.0;
+                    int seed = (int)Math.Floor(x) * 3 + k;
+                    double ph = Frac(x);
+                    double cx = 0.15 + 0.7 * Hash(seed, 101), cy = 0.15 + 0.7 * Hash(seed, 102);
+                    var col = Rgb.Lerp(Rgb.FromHsv(Hash(seed, 103) * 360, 0.9, 1), Rgb.White, Math.Max(0, 1 - ph * 8));
+                    double r = (1 - (1 - ph) * (1 - ph)) * (0.25 + 0.3 * Hash(seed, 104));
+                    double fade = Math.Pow(1 - ph, 1.6);
+                    for (int i = 0; i < n; i++)
+                    {
+                        double dx = pos[i].X - cx, dy = (pos[i].Y - cy) * Aspect;
+                        double d = is2D ? Math.Sqrt(dx * dx + dy * dy) : Math.Abs(dx);
+                        double ring = Math.Exp(-Math.Pow((d - r) / w, 2)) * (0.6 + 0.4 * Hash(i + seed * 131, (int)(t * 20)));
+                        double core = d < r ? 0.2 * (1 - d / r) : 0;
+                        double v = (ring + core) * fade;
+                        if (v > 0.004) o[i] = Max(o[i], col.Scale(v));
+                    }
+                }
+                break;
+            }
+
+            case EffectKind.Snow:
+            {
+                for (int i = 0; i < n; i++)
+                    o[i] = Rgb.Lerp(new Rgb(0, 3, 14), new Rgb(220, 235, 255), Falling(pos[i], is2D, n, t, 0.06 + hz * 0.35, 3, 0, 0.35));
+                break;
+            }
+
+            case EffectKind.Rain:
+            {
+                Rgb bg = c1.Scale(0.04), drop = Rgb.Lerp(c1, Rgb.White, 0.25);
+                for (int i = 0; i < n; i++)
+                    o[i] = Rgb.Lerp(bg, drop, Falling(pos[i], is2D, n, t, 0.5 + hz * 2.2, 9, is2D ? 1.2 : 3, 0.6));
+                break;
+            }
+
+            case EffectKind.Fireflies:
+            {
+                o.Fill(new Rgb(0, 5, 2));
+                int count = is2D ? 7 : Math.Max(2, n / 8);
+                double tt = t * (0.05 + hz * 0.35);
+                double rad = is2D ? 0.09 : Math.Max(0.03, 1.4 / n);
+                for (int k = 0; k < count; k++)
+                {
+                    double ph = Frac(t * (0.15 + hz * 0.5) * (0.6 + Hash(k, 61) * 0.8) + Hash(k, 62));
+                    if (ph >= 0.5) continue;                                 // metà del tempo è spenta
+                    double glow = Math.Pow(Math.Sin(ph * 2 * Math.PI), 2);
+                    double fx = Math.Clamp((Noise(k * 13.7, tt + k) - 0.5) * 2.2 + 0.5, 0, 1);
+                    double fy = Math.Clamp((Noise(k * 7.3 + 100, tt * 1.3 + k) - 0.5) * 2.2 + 0.5, 0, 1);
+                    var col = Rgb.Lerp(new Rgb(150, 255, 20), new Rgb(255, 210, 40), Hash(k, 63));
+                    for (int i = 0; i < n; i++)
+                    {
+                        double dx = pos[i].X - fx, dy = (pos[i].Y - fy) * Aspect;
+                        double d = is2D ? Math.Sqrt(dx * dx + dy * dy) : Math.Abs(dx);
+                        double v = glow * Math.Exp(-Math.Pow(d / rad, 2));
+                        if (v > 0.004) o[i] = Max(o[i], col.Scale(v));
+                    }
+                }
+                break;
+            }
+
+            case EffectKind.Galaxy:
+            {
+                double tt = t * (0.05 + hz * 0.4);
+                for (int i = 0; i < n; i++)
+                {
+                    double x = is2D ? pos[i].X * 4 : i / span * 4, y = is2D ? pos[i].Y * 2 : 0;
+                    double a = Noise(x + tt, y - tt * 0.6), b = Noise(x * 2 + 30, y * 2 + tt * 1.2);
+                    var neb = Rgb.FromHsv(230 + 90 * a, 0.9, 0.08 + 0.5 * b * b);
+                    double star = 0;
+                    if (Hash(i, 41) < 0.15)
+                        star = Math.Pow(Math.Sin(Frac(t * (0.2 + hz) * (0.5 + Hash(i, 42)) + Hash(i, 43)) * Math.PI), 6);
+                    o[i] = Rgb.Lerp(neb, Rgb.White, star);
+                }
+                break;
+            }
+
+            case EffectKind.Ice:
+            {
+                double tt = t * (0.1 + hz * 0.8);
+                for (int i = 0; i < n; i++)
+                {
+                    double x = is2D ? pos[i].X * 5 : i / span * 5, y = is2D ? pos[i].Y * 2 : 0;
+                    double a = Noise(x - tt * 0.7, y + tt * 0.3), b = Noise(x * 2.7 + 70, y * 2 - tt);
+                    var col = Rgb.FromHsv(185 + 25 * a, 0.25 + 0.6 * (1 - b), 0.35 + 0.65 * a);
+                    double period = (0.8 + Hash(i, 71) * 2.5) / (0.3 + hz);
+                    double ph = Frac(t / period + Hash(i, 72));
+                    o[i] = Rgb.Lerp(col, Rgb.White, ph < 0.06 ? Math.Sin(ph / 0.06 * Math.PI) : 0);
+                }
+                break;
+            }
+
+            case EffectKind.Kaleidoscope:
+            {
+                double tt = t * (0.1 + hz * 0.8);
+                for (int i = 0; i < n; i++)
+                {
+                    double r = Radius(pos[i], is2D);
+                    double a = (is2D ? Angle(pos[i]) : r * 1.5) + tt * 0.15;
+                    double m = Math.Abs(Frac(a * 6) - 0.5) * 2;                // 6 spicchi simmetrici
+                    double v = 0.5 + 0.5 * Math.Sin(m * 4 + r * 7 - tt * 3);
+                    o[i] = Rgb.FromHsv((m * 0.5 + r * 0.8 + tt * 0.2) * 360, 1, 0.25 + 0.75 * v);
+                }
+                break;
+            }
+
+            case EffectKind.Spiral:
+            {
+                double tt = t * hz * 0.5;
+                for (int i = 0; i < n; i++)
+                {
+                    double a = is2D ? Angle(pos[i]) + Radius(pos[i], true) * 1.5 : pos[i].X;
+                    double v = 0.55 + 0.45 * Math.Cos(2 * Math.PI * (a * 3 - tt * 2));
+                    o[i] = Rgb.FromHsv((a - tt) * 360, 1, v);
+                }
+                break;
+            }
+
+            case EffectKind.Tunnel:
+            {
+                double tt = t * hz * 0.8;
+                for (int i = 0; i < n; i++)
+                {
+                    double r = Radius(pos[i], is2D);
+                    double z = r * 3 - tt;                                      // anelli che escono dal centro
+                    double band = 0.5 + 0.5 * Math.Cos(2 * Math.PI * z);
+                    o[i] = Rgb.FromHsv(z * 90, 1, (0.08 + 0.92 * band * band) * Math.Min(1, 0.3 + r * 3));
+                }
+                break;
+            }
+
+            case EffectKind.Radar:
+            {
+                double sweep = t * hz * 0.5;
+                var blipCol = Rgb.Lerp(c1, Rgb.White, 0.6);
+                for (int i = 0; i < n; i++)
+                {
+                    double a = is2D ? Angle(pos[i]) : pos[i].X;
+                    double delta = Frac(sweep - a);                             // giri dal passaggio del fascio
+                    int rev = (int)Math.Floor(sweep - a);
+                    double blip = Hash(i, rev * 7 + 3) < 0.06 ? Math.Exp(-delta * 2) : 0;
+                    o[i] = Max(c1.Scale(0.03 + 0.97 * Math.Exp(-delta * 7)), blipCol.Scale(blip));
+                }
+                break;
+            }
+
+            case EffectKind.Neon:
+            {
+                int k = (int)Math.Floor(t * (8 + speed * 20));
+                int win = (int)Math.Floor(t / 1.5);
+                double hum = 0.88 + 0.12 * Noise(t * 3, 5);
+                for (int i = 0; i < n; i++)
+                {
+                    int b = (int)Math.Floor(pos[i].X * 2.999);                  // tre pezzi dell'insegna
+                    bool bad = Hash(win * 3 + b, 81) < 0.25 + speed * 0.35;
+                    double v = bad && Hash(k * 3 + b, 82) < 0.35 ? 0.08 + 0.35 * Hash(k * 3 + b, 83) : hum;
+                    o[i] = c1.Scale(v);
+                }
+                break;
+            }
+
+            case EffectKind.Glitch:
+            {
+                int k = (int)Math.Floor(t * (3 + hz * 18));
+                bool active = Hash(k, 91) < 0.3 + speed * 0.3;
+                double a0 = Hash(k, 92), w0 = 0.05 + 0.3 * Hash(k, 93);
+                double a1 = Hash(k, 94), w1 = 0.05 + 0.2 * Hash(k, 95);
+                bool whiteBand = Hash(k, 96) < 0.5;
+                for (int i = 0; i < n; i++)
+                {
+                    var col = c1;
+                    if (active)
+                    {
+                        double u = pos[i].X, u2 = is2D ? pos[i].Y : pos[i].X;
+                        if (u >= a0 && u < a0 + w0) col = c2;
+                        else if (whiteBand && u2 >= a1 && u2 < a1 + w1) col = new Rgb(200, 200, 200);
+                        if (Hash(i + k * 31, 98) < 0.05) col = Rgb.Black;
+                    }
+                    o[i] = col;
+                }
+                break;
+            }
+
+            case EffectKind.Mosaic:
+            {
+                double rate = 0.15 + hz * 1.2;
+                for (int i = 0; i < n; i++)
+                {
+                    double x = t * rate * (0.7 + Hash(i, 111) * 0.6) + Hash(i, 112);
+                    int k = (int)Math.Floor(x);
+                    o[i] = Rgb.Lerp(Rgb.FromHsv(Hash(i, k) * 360, 1, 1), Rgb.FromHsv(Hash(i, k + 1) * 360, 1, 1), Smooth(x - k));
+                }
+                break;
+            }
+
+            case EffectKind.Pastel:
+            {
+                double tt = t * (0.05 + hz * 0.5);
+                for (int i = 0; i < n; i++)
+                {
+                    double x = is2D ? pos[i].X * 2 : i / span * 2, y = is2D ? pos[i].Y : 0;
+                    double hue = (x * 0.5 + tt) * 360 + 80 * (Noise(x * 2, tt * 2 + y * 2) - 0.5);
+                    o[i] = Rgb.FromHsv(hue, 0.5, 1);
+                }
+                break;
+            }
+
+            case EffectKind.Christmas:
+            {
+                double mix = Math.Clamp(0.5 + 1.5 * Math.Cos(Math.PI * t * (0.1 + hz * 0.6)), 0, 1);
+                Rgb red = new(255, 0, 10), green = new(0, 200, 30), gold = new(255, 170, 40);
+                for (int i = 0; i < n; i++)
+                {
+                    int cell = is2D ? (int)Math.Round(pos[i].X * 20) + (int)Math.Round(pos[i].Y * 5) : i;
+                    var col = (cell & 1) == 0 ? Rgb.Lerp(green, red, mix) : Rgb.Lerp(red, green, mix);
+                    double period = (0.6 + Hash(i, 121) * 2) / (0.3 + hz * 1.2);
+                    double ph = Frac(t / period + Hash(i, 122));
+                    o[i] = Rgb.Lerp(col, gold, ph < 0.08 ? Math.Sin(ph / 0.08 * Math.PI) : 0);
+                }
+                break;
+            }
+
+            case EffectKind.Tricolore:
+            {
+                Rgb green = new(0, 200, 40), white = new(230, 230, 230), red = new(240, 0, 20);
+                double e = 1.0 / Math.Max(res, 3);
+                for (int i = 0; i < n; i++)
+                {
+                    double u = pos[i].X;
+                    var col = Rgb.Lerp(green, white, Math.Clamp((u - 1 / 3.0) / e + 0.5, 0, 1));
+                    col = Rgb.Lerp(col, red, Math.Clamp((u - 2 / 3.0) / e + 0.5, 0, 1));
+                    double wave = Math.Sin(2 * Math.PI * (u * 1.5 - t * hz * 0.8) + (is2D ? pos[i].Y * 2 : 0));
+                    o[i] = col.Scale(0.55 + 0.45 * (0.5 + 0.5 * wave));
+                }
+                break;
+            }
+
+            // ---------- musicali (terza serie) ----------
+
+            case EffectKind.BeatStrobe:
+            {
+                double lvl = Math.Clamp(audio.Level * gain, 0, 1);
+                double burst = lvl > 0.85 && Frac(t * 14) < 0.3 ? (lvl - 0.85) / 0.15 : 0;
+                o.Fill(c1.Scale(Math.Max(audio.BeatEnvelope(t, 0.05), burst)));
+                break;
+            }
+
+            case EffectKind.BassCenter:
+            {
+                double bass = Math.Clamp(audio.Bass * gain, 0, 1);
+                double kick = audio.BeatEnvelope(t, 0.2);
+                double radius = 0.08 + 0.92 * Math.Clamp(bass * 0.9 + kick * 0.25, 0, 1);
+                double edge = is2D ? 8 : Math.Max(2, res / 2);
+                double v = 0.5 + 0.5 * Math.Max(bass, kick);
+                for (int i = 0; i < n; i++)
+                {
+                    double d = Radius(pos[i], is2D);
+                    double lit = Math.Clamp((radius - d) * edge + 0.5, 0, 1);
+                    o[i] = Rgb.Lerp(c1, c2, Math.Clamp(d / radius, 0, 1)).Scale(0.03 + 0.97 * lit * v);
+                }
+                break;
+            }
+
+            case EffectKind.MusicHue:
+            {
+                var bands = audio.Bands;
+                double sum = 0, weighted = 0;
+                for (int k = 0; k < bands.Length; k++) { double b = bands[k] * bands[k]; sum += b; weighted += b * k; }
+                double cen = sum > 1e-6 ? weighted / sum / (bands.Length - 1) : 0;
+                cen = Math.Clamp((cen - 0.5) * 1.6 + 0.5, 0, 1);
+                double v = Math.Clamp(Math.Max(audio.Level * gain, audio.BeatEnvelope(t, 0.25) * 0.8), 0, 1);
+                for (int i = 0; i < n; i++)
+                    o[i] = Rgb.FromHsv(cen * 300 + (pos[i].X - 0.5) * 40, 1, 0.05 + 0.95 * v);
+                break;
+            }
+
+            case EffectKind.TrebleSparkle:
+            {
+                double bass = Math.Clamp(audio.Bass * gain, 0, 1);
+                double tre = Math.Clamp(audio.Treble * gain, 0, 1);
+                var bg = c1.Scale(0.05 + 0.6 * bass * bass);
+                double density = 0.02 + 0.5 * tre * tre;
+                double slotT = t * 15;
+                int slot = (int)Math.Floor(slotT);
+                double decay = 1 - Frac(slotT);
+                for (int i = 0; i < n; i++)
+                    o[i] = Rgb.Lerp(bg, Rgb.White, Hash(i, slot + 5000) < density ? decay : 0);
+                break;
+            }
+
+            case EffectKind.BeatChase:
+            {
+                double move = Math.Clamp((t - audio.LastBeat) / 0.12, 0, 1);
+                double shift = audio.BeatCount - 1 + (1 - (1 - move) * (1 - move));   // un passo per battito, scivolato
+                double segs = is2D ? 8 : Math.Max(3, n / 4.0);
+                double v = 0.25 + 0.75 * Math.Clamp(Math.Max(audio.Level * gain, audio.BeatEnvelope(t, 0.2)), 0, 1);
+                for (int i = 0; i < n; i++)
+                {
+                    double u = pos[i].X * segs - shift;
+                    double f = Frac(u);
+                    o[i] = Rgb.FromHsv(Math.Floor(u) * 47, 1, v * (f < 0.1 || f > 0.9 ? 0.15 : 1));
+                }
+                break;
+            }
+
+            case EffectKind.MusicPlasma:
+            {
+                double tt = audio.Flow * 2.5;
+                double v = 0.12 + 0.88 * Math.Clamp(Math.Max(audio.Level * gain, audio.BeatEnvelope(t, 0.3)), 0, 1);
+                for (int i = 0; i < n; i++) o[i] = Rgb.FromHsv(PlasmaHue(pos[i], tt), 1, v);
+                break;
+            }
+
+            // ---------- VU (terza serie) ----------
+
+            case EffectKind.VuRainbow:
+            {
+                double fill = Math.Clamp(audio.Vu * gain, 0, 1);
+                double peak = Math.Clamp(audio.Peak * gain, 0, 1);
+                for (int i = 0; i < n; i++)
+                    o[i] = VuPixel(pos[i].X, fill, peak, res, Rgb.FromHsv(pos[i].X * 280, 1, 1));
+                break;
+            }
+
+            case EffectKind.VuRadial:
+            {
+                double fill = Math.Clamp(audio.Vu * gain, 0, 1);
+                double peak = Math.Clamp(audio.Peak * gain, 0, 1);
+                double r = is2D ? 8 : res / 2;
+                for (int i = 0; i < n; i++)
+                {
+                    double u = Radius(pos[i], is2D);
+                    o[i] = VuPixel(u, fill, peak, r, VuRamp(u));
+                }
+                break;
+            }
+
+            case EffectKind.EqualizerMirror:
+            {
+                var bands = audio.Bands;
+                const int segs = 8;
+                for (int i = 0; i < n; i++)
+                {
+                    double bandPos, u, steps;
+                    if (is2D)
+                    {
+                        // colonne: bassi al centro; barre che crescono dalla riga centrale in su e in giù
+                        bandPos = Math.Min(1, Math.Abs(pos[i].X - 0.5) * 2);
+                        u = Math.Min(1, Math.Abs(pos[i].Y - 0.5) * 2);
+                        steps = 2.5;
+                    }
+                    else
+                    {
+                        double sx = pos[i].X * (segs - 0.001);
+                        bandPos = Math.Abs(Math.Floor(sx) - (segs - 1) / 2.0) / ((segs - 1) / 2.0);
+                        u = Math.Abs(Frac(sx) - 0.5) * 2;                    // ogni segmento si allarga dal suo centro
+                        steps = Math.Max(1, n / (double)segs / 2);
+                    }
+                    double level = Math.Clamp(Band(bands, bandPos) * gain, 0, 1);
+                    double lit = Math.Clamp((level - u) * steps + 0.5, 0, 1);
+                    var col = Rgb.FromHsv(bandPos * 280, 1, 1);
+                    o[i] = Rgb.Lerp(col.Scale(0.03), Rgb.Lerp(col, Rgb.White, u > 0.85 ? 0.35 : 0), lit);
+                }
+                break;
+            }
+
             default:
                 o.Fill(Rgb.Black);
                 break;
@@ -630,6 +1073,68 @@ public static class Effects
     private static Rgb Max(Rgb a, Rgb b) => new(Math.Max(a.R, b.R), Math.Max(a.G, b.G), Math.Max(a.B, b.B));
 
     private static double Gauss(double x, double mu, double sigma) => Math.Exp(-Math.Pow((x - mu) / sigma, 2));
+
+    private static double Smooth(double x)
+    {
+        x = Math.Clamp(x, 0, 1);
+        return x * x * (3 - 2 * x);
+    }
+
+    /// <summary>Rapporto altezza/larghezza approssimato di una tastiera: per cerchi che sembrano cerchi.</summary>
+    private const double Aspect = 0.45;
+
+    /// <summary>Distanza dal centro 0..1 tenendo conto della forma della tastiera; sulle strisce dal centro della striscia.</summary>
+    private static double Radius(LedPos p, bool is2D)
+    {
+        if (!is2D) return Math.Min(1, Math.Abs(p.X - 0.5) * 2);
+        double dx = p.X - 0.5, dy = (p.Y - 0.5) * Aspect;
+        return Math.Min(1, Math.Sqrt(dx * dx + dy * dy) / Math.Sqrt(0.25 + 0.25 * Aspect * Aspect));
+    }
+
+    /// <summary>Angolo attorno al centro, 0..1 (un giro).</summary>
+    private static double Angle(LedPos p) => Frac(Math.Atan2((0.5 - p.Y) * Aspect, p.X - 0.5) / (2 * Math.PI));
+
+    private static double PlasmaHue(LedPos p, double tt)
+    {
+        double x = p.X * 6, y = p.Y * 6;
+        double v = Math.Sin(x + tt) + Math.Sin((x + y) * 0.7 - tt * 1.3) + Math.Sin(Math.Sqrt(x * x + y * y + 1) * 1.2 + tt * 0.7);
+        return (v + 3) / 6 * 360 + tt * 15;
+    }
+
+    private static readonly Rgb[] SunsetStops = { new(255, 190, 60), new(255, 90, 10), new(200, 20, 80), new(60, 0, 90) };
+
+    /// <summary>Colore lungo una scala di colori, <paramref name="u"/> 0..1.</summary>
+    private static Rgb Palette(Rgb[] stops, double u)
+    {
+        u = Math.Clamp(u, 0, 1) * (stops.Length - 1);
+        int k = Math.Min((int)u, stops.Length - 2);
+        return Rgb.Lerp(stops[k], stops[k + 1], u - k);
+    }
+
+    /// <summary>
+    /// Intensità 0..1 di particelle che cadono dall'alto in basso (sulle tastiere per colonne, sulle strisce lungo
+    /// i LED). <paramref name="rate"/> = altezze al secondo, <paramref name="tailLeds"/> = scia in LED (0 = nessuna),
+    /// <paramref name="density"/> = probabilità che a ogni passaggio la particella ci sia.
+    /// </summary>
+    private static double Falling(LedPos p, bool is2D, int n, double t, double rate, int seed, double tailLeds, double density)
+    {
+        int col = is2D ? (int)Math.Round(p.X * 40) : 0;
+        int count = is2D ? 2 : Math.Max(2, n / 6);
+        double rows = is2D ? 6 : Math.Max(n - 1, 1);
+        double tailU = tailLeds / rows;
+        double v = 0;
+        for (int k = 0; k < count; k++)
+        {
+            double sp = rate * (0.6 + Hash(col * 7 + seed, k) * 0.8);
+            double x = t * sp + Hash(col * 7 + seed, k + 50);
+            if (Hash(col * 7 + seed + (int)Math.Floor(x) * 13, k + 90) > density) continue;
+            double head = Frac(x) * (1.2 + tailU) - 0.1;
+            double d = (head - p.Y) * rows;                       // LED dietro la testa
+            double e = d <= 0 || tailLeds <= 0 ? Math.Exp(-d * d * 2.5) : Math.Exp(-d / tailLeds);
+            if (e > v) v = e;
+        }
+        return v;
+    }
 
     /// <summary>Distanza dal centro, circa 0..1 (sulle strisce: dal centro della striscia).</summary>
     private static double Dist(LedPos p)

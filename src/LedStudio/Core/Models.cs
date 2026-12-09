@@ -75,7 +75,11 @@ public enum EffectKind
     Police, TheaterChase, DualComet, Plasma, Lava, MatrixRain, Heartbeat, Candle, Storm, Confetti,
     Sparkle, Ripple, BouncingBalls, Blocks,
     VuHorizontal, VuVertical, VuCenter, VuStereo, VuColor, Equalizer,
-    SpectrumMirror, BassMidTreble, BeatFlash, MusicFire, BeatRipple, MusicConfetti
+    SpectrumMirror, BassMidTreble, BeatFlash, MusicFire, BeatRipple, MusicConfetti,
+    Ocean, Fireworks, Snow, Rain, Kaleidoscope, Spiral, Fireflies, Sunset, DualBreathing, Radar,
+    Neon, ColorWipe, Galaxy, Glitch, Ice, Christmas, Tricolore, Tunnel, Mosaic, Pastel,
+    BeatStrobe, BassCenter, MusicHue, TrebleSparkle, BeatChase, MusicPlasma,
+    VuRainbow, VuRadial, EqualizerMirror
 }
 
 /// <summary>Posizione di un LED, 0..1: X da sinistra a destra, Y dall'alto in basso.</summary>

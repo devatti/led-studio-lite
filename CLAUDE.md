@@ -1,6 +1,6 @@
 # LED Studio Lite
 
-App desktop Windows per gestire i LED RGB del PC. Rileva l'hardware, applica 20 effetti (base, animati e a tempo di
+App desktop Windows per gestire i LED RGB del PC. Rileva l'hardware, applica 75 effetti (base, animati e a tempo di
 musica), salva preset e gira **in background con icona nella tray**, con
 **avvio automatico all'accesso**. Interfaccia e testi in **italiano**.
 
