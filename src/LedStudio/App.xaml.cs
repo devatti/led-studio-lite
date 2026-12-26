@@ -38,6 +38,17 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
+        // copie di servizio, senza finestra: icone con diritti di amministratore e ripristino alla disinstallazione
+        if (e.Args.Length == 2 && e.Args[0] == WindowsIcons.AdminArgument) { Shutdown(WindowsIcons.RunAdmin(e.Args[1])); return; }
+        if (e.Args.Length == 1 && e.Args[0] == WindowsIcons.RestoreArgument)
+        {
+            bool restored = true;
+            try { if (WindowsIcons.HasBackup) restored = WindowsIcons.RestoreAsync().GetAwaiter().GetResult(); }
+            catch (Exception ex) { restored = false; Log.Write("Icone: ripristino non riuscito: " + ex.Message); }
+            Shutdown(restored ? 0 : 1);
+            return;
+        }
+
         _mutex = new Mutex(true, MutexName, out bool first);
         if (!first)
         {
@@ -69,6 +80,9 @@ public partial class App : Application
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); Settings.Save(); PersistIdleIfChanged(); };
 
         _tray = new TrayIcon(this);
+        UpdateWindowIcons();
+        _taskbar = new TaskbarWatcher(() => !_exiting && IconFilterActive);
+        if (IconFilterActive) _taskbar.Schedule(); // all'accesso la barra può essere nata prima di noi
         Engine.Start();
         Devices.DevicesChanged += PersistIdleIfChanged; // anche quando OpenRGB si collega dopo l'avvio
         _ = Task.Run(Devices.RefreshAsync);
@@ -82,6 +96,19 @@ public partial class App : Application
         bool startInTray = e.Args.Any(a => a.Equals("--tray", StringComparison.OrdinalIgnoreCase)
                                         || a.Equals("/tray", StringComparison.OrdinalIgnoreCase));
         if (!startInTray) ShowMainWindow();
+    }
+
+    private readonly WindowIconTinter _windowIcons = new();
+    private TaskbarWatcher? _taskbar;
+
+    private bool IconFilterActive => Settings.IconTint.Enabled && Settings.IconTintColor is not null;
+
+    /// <summary>Avvia, aggiorna o ferma il filtro sulle icone dei programmi aperti, secondo le impostazioni applicate.</summary>
+    public void UpdateWindowIcons()
+    {
+        if (Settings.IconTint is { Enabled: true, Running: true } o && Rgb.TryParseHex(Settings.IconTintColor, out var color))
+            _windowIcons.Start(color, o.Style, o.Amount);
+        else _windowIcons.Stop();
     }
 
     public void ShowMainWindow()
@@ -153,6 +180,8 @@ public partial class App : Application
         if (_exiting) return;
         _exiting = true;
         _showEvent?.Set();
+        _taskbar?.Dispose();
+        _windowIcons.Stop(); // le finestre aperte riprendono la loro icona
         ApplyIdleDefault();
         Engine.Stop();
         Settings.Save();

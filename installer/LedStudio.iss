@@ -59,6 +59,8 @@ Filename: "{app}\LedStudio.exe"; Description: "{cm:LaunchProgram,LED Studio Lite
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/F /IM LedStudio.exe"; Flags: runhidden; RunOnceId: "KillLedStudio"
+; le icone ricolorate stanno nelle cartelle dell'app: prima di togliere il programma si rimettono le originali
+Filename: "{app}\LedStudio.exe"; Parameters: "--restore-icons"; RunOnceId: "RestoreIcons"
 
 [Code]
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);

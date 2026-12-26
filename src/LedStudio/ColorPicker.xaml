@@ -1,0 +1,43 @@
+<UserControl x:Class="LedStudio.ColorPicker"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel>
+        <WrapPanel x:Name="Swatches"/>
+        <Grid Margin="0,2,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="88"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
+                <RowDefinition Height="30"/>
+                <RowDefinition Height="38"/>
+            </Grid.RowDefinitions>
+            <TextBlock Text="Tonalità" VerticalAlignment="Center"/>
+            <Border Grid.Column="1" Height="8" CornerRadius="4" VerticalAlignment="Center">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
+                        <GradientStop Color="#FF0000" Offset="0"/>
+                        <GradientStop Color="#FFFF00" Offset="0.167"/>
+                        <GradientStop Color="#00FF00" Offset="0.333"/>
+                        <GradientStop Color="#00FFFF" Offset="0.5"/>
+                        <GradientStop Color="#0000FF" Offset="0.667"/>
+                        <GradientStop Color="#FF00FF" Offset="0.833"/>
+                        <GradientStop Color="#FF0000" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+            </Border>
+            <Slider Grid.Column="1" x:Name="Hue" Style="{StaticResource BareSlider}" Maximum="360" ValueChanged="Slider_Changed" AutomationProperties.Name="Tonalità"/>
+            <TextBlock Grid.Row="1" Text="Intensità" VerticalAlignment="Center"/>
+            <Slider Grid.Row="1" Grid.Column="1" x:Name="Sat" Maximum="1" ValueChanged="Slider_Changed" AutomationProperties.Name="Intensità del colore"/>
+            <TextBlock Grid.Row="2" Text="Luce" VerticalAlignment="Center"/>
+            <Slider Grid.Row="2" Grid.Column="1" x:Name="Val" Minimum="0.15" Maximum="1" ValueChanged="Slider_Changed" AutomationProperties.Name="Luce del colore"/>
+            <TextBlock Grid.Row="3" Text="Codice" VerticalAlignment="Center"/>
+            <StackPanel Grid.Row="3" Grid.Column="1" Orientation="Horizontal">
+                <TextBox x:Name="Hex" Width="104" Height="30" FontFamily="Consolas" LostFocus="Hex_Commit" KeyDown="Hex_KeyDown"/>
+                <Border x:Name="Sample" Width="56" Height="30" CornerRadius="8" Margin="8,0,0,0"/>
+            </StackPanel>
+        </Grid>
+    </StackPanel>
+</UserControl>

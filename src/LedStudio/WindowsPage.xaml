@@ -1,0 +1,163 @@
+<UserControl x:Class="LedStudio.WindowsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:LedStudio">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="18"/>
+            <ColumnDefinition Width="390"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- Anteprima: i colori qui dentro sono quelli di Windows, impostati dal codice, non quelli del tema dell'app -->
+        <Border Style="{StaticResource Card}">
+            <DockPanel>
+                <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+                    <Button x:Name="CompareButton" DockPanel.Dock="Right" Content="Tieni premuto: com'è ora" VerticalAlignment="Center"
+                            PreviewMouseLeftButtonDown="Compare_Down" PreviewMouseLeftButtonUp="Compare_Up" MouseLeave="Compare_Up"/>
+                    <StackPanel>
+                        <TextBlock Text="ASPETTO DI WINDOWS" Style="{StaticResource SectionTitle}"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,0" Text="Anteprima: Windows cambia solo premendo «Applica»."/>
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+                    <TextBlock Style="{StaticResource Caption}" Text="COMBINAZIONI PRONTE" Margin="0,0,0,8"/>
+                    <WrapPanel x:Name="Combos"/>
+                </StackPanel>
+                <Viewbox Stretch="Uniform">
+                    <Border x:Name="Mock" Width="800" Height="450" CornerRadius="8">
+                        <Grid>
+                            <WrapPanel x:Name="MockIcons" Orientation="Vertical" HorizontalAlignment="Left" Margin="14,14,0,60"/>
+                            <!-- finestra -->
+                            <Border x:Name="MockWindow" Width="470" Height="300" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,36,60,0"
+                                    CornerRadius="9" BorderThickness="1.5">
+                                <DockPanel>
+                                    <Border x:Name="MockTitle" DockPanel.Dock="Top" Height="36" CornerRadius="8,8,0,0">
+                                        <DockPanel Margin="14,0">
+                                            <TextBlock x:Name="MockTitleButtons" DockPanel.Dock="Right" Text="&#xE921;    &#xE922;    &#xE8BB;" Style="{StaticResource Icon}" FontSize="10"/>
+                                            <TextBlock x:Name="MockTitleText" Text="Documenti" FontSize="13" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </Border>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="130"/>
+                                            <ColumnDefinition/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="8,10">
+                                            <Border x:Name="MockSelected" CornerRadius="5" Height="30">
+                                                <DockPanel>
+                                                    <Border x:Name="MockMarker" Width="3" Height="16" CornerRadius="1.5"/>
+                                                    <TextBlock x:Name="MockText1" Text="Personalizza" FontSize="12.5" Margin="9,0" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Border>
+                                            <TextBlock x:Name="MockText2" Text="Schermo" FontSize="12.5" Margin="12,8"/>
+                                            <TextBlock x:Name="MockText3" Text="Audio" FontSize="12.5" Margin="12,4"/>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1" Margin="12,14,18,0">
+                                            <StackPanel x:Name="MockFolders" Orientation="Horizontal"/>
+                                            <Border x:Name="MockCard" CornerRadius="6" Padding="14,10" Margin="0,12,0,0">
+                                                <DockPanel>
+                                                    <Border x:Name="MockToggle" DockPanel.Dock="Right" Width="40" Height="20" CornerRadius="10">
+                                                        <Ellipse x:Name="MockKnob" Width="12" Height="12" HorizontalAlignment="Right" Margin="0,0,4,0"/>
+                                                    </Border>
+                                                    <TextBlock x:Name="MockText4" Text="Effetti trasparenza" FontSize="12.5" VerticalAlignment="Center"/>
+                                                </DockPanel>
+                                            </Border>
+                                            <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                                                <Border x:Name="MockButton" CornerRadius="5" Padding="22,7">
+                                                    <TextBlock x:Name="MockButtonText" Text="OK" FontSize="12.5"/>
+                                                </Border>
+                                                <TextBlock x:Name="MockLink" Text="Altre impostazioni" FontSize="12.5" Margin="16,0" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </StackPanel>
+                                    </Grid>
+                                </DockPanel>
+                            </Border>
+                            <!-- barra delle applicazioni -->
+                            <Border x:Name="MockTaskbar" Height="46" VerticalAlignment="Bottom" CornerRadius="0,0,8,8">
+                                <Grid>
+                                    <StackPanel x:Name="MockPins" Orientation="Horizontal" HorizontalAlignment="Center"/>
+                                    <TextBlock x:Name="MockClock" Text="21:45" FontSize="12.5" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                </Viewbox>
+            </DockPanel>
+        </Border>
+
+        <Border Grid.Column="2" Style="{StaticResource Card}" Padding="20,4,10,16">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Bottom" Margin="0,12,10,0">
+                    <TextBlock x:Name="StatusText" FontSize="12.5" TextWrapping="Wrap" Margin="0,0,0,10"/>
+                    <Button x:Name="RefreshButton" Visibility="Collapsed" Margin="0,0,0,8" Click="Refresh_Click" Content="Qualche icona è rimasta vecchia? Aggiorna"
+                            ToolTip="Fa rileggere le icone a Windows, senza riavviare nulla"/>
+                    <DockPanel>
+                        <Button x:Name="RestoreButton" DockPanel.Dock="Right" Click="Restore_Click" Margin="8,0,0,0" Content="Ripristina"
+                                ToolTip="Rimetti colori, effetti e icone com'erano prima di usare LED Studio Lite"/>
+                        <Button x:Name="ApplyButton" Style="{StaticResource PrimaryButton}" Click="Apply_Click" Content="Applica a Windows"/>
+                    </DockPanel>
+                </StackPanel>
+
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel x:Name="Options" Margin="0,0,10,0">
+                        <TextBlock Style="{StaticResource Caption}" Text="MODALITÀ"/>
+                        <WrapPanel>
+                            <RadioButton x:Name="ModeDark" GroupName="winMode" Style="{StaticResource Pill}" Content="Scura" Checked="Mode_Checked"/>
+                            <RadioButton x:Name="ModeLight" GroupName="winMode" Style="{StaticResource Pill}" Content="Chiara" Checked="Mode_Checked"/>
+                            <RadioButton x:Name="ModeMixed" GroupName="winMode" Style="{StaticResource Pill}" Content="Mista" Checked="Mode_Checked"
+                                         ToolTip="Barra e Start scuri, finestre chiare"/>
+                        </WrapPanel>
+
+                        <TextBlock Style="{StaticResource Caption}" Text="COLORI"/>
+                        <TextBlock Style="{StaticResource Hint}" Margin="0,0,0,8" Text="Scegli cosa colorare, poi il colore."/>
+                        <WrapPanel x:Name="Targets"/>
+                        <TextBlock x:Name="TargetHint" Style="{StaticResource Hint}" Margin="0,0,0,10"/>
+                        <local:ColorPicker x:Name="Picker"/>
+                        <CheckBox x:Name="TaskbarBox" Margin="0,8,0,0" Click="Look_Click" Content="Colora Start e barra delle applicazioni"/>
+                        <TextBlock x:Name="TaskbarHint" Style="{StaticResource Hint}" Margin="50,3,0,0" Text="Windows lo permette solo con la modalità scura o mista."/>
+                        <CheckBox x:Name="TitlesBox" Margin="0,8,0,0" Click="Look_Click" Content="Colora barre del titolo e bordi"/>
+
+                        <CheckBox x:Name="IconsBox" Margin="0,8,0,0" Click="Icons_Click" Content="Porta le icone su una tonalità"/>
+                        <TextBlock x:Name="IconsHint" Style="{StaticResource Hint}" Margin="50,3,0,0" Text="I programmi non vengono modificati e puoi tornare indietro quando vuoi."/>
+                        <StackPanel x:Name="IconsPanel" Margin="0,10,0,0">
+                            <WrapPanel>
+                                <RadioButton x:Name="StyleShade" GroupName="icoStyle" Style="{StaticResource Pill}" Content="Sfumata" Checked="Icons_Checked"
+                                             ToolTip="Cambia la tinta dei colori; bianchi e grigi restano neutri"/>
+                                <RadioButton x:Name="StyleSolid" GroupName="icoStyle" Style="{StaticResource Pill}" Content="Tinta unica" Checked="Icons_Checked"
+                                             ToolTip="Tutta l'icona in un solo colore"/>
+                            </WrapPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="88"/>
+                                    <ColumnDefinition/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="Forza" VerticalAlignment="Center"/>
+                                <Slider x:Name="AmountSlider" Grid.Column="1" Minimum="0.1" Maximum="1" ValueChanged="Amount_Changed" AutomationProperties.Name="Forza del filtro"/>
+                            </Grid>
+                            <TextBlock Style="{StaticResource Caption}" Text="QUALI ICONE"/>
+                            <CheckBox x:Name="DesktopFoldersBox" Click="Icons_Click" Content="Cartelle sul desktop"/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="50,3,0,0"
+                                       Text="Aggiunge a ognuna un piccolo file nascosto (desktop.ini), tolto con «Ripristina». Le cartelle già personalizzate restano come sono."/>
+                            <CheckBox x:Name="FoldersBox" Margin="0,8,0,0" Click="Icons_Click" Content="Tutte le altre cartelle"/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="50,3,0,0"
+                                       Text="Richiede l'amministratore e vale per tutti gli utenti. Si vede negli elenchi e nelle cartelle vuote: con le icone medie o grandi Windows disegna in giallo quelle che contengono file."/>
+                            <CheckBox x:Name="SystemBox" Margin="0,8,0,0" Click="Icons_Click" Content="Questo PC, Cestino, Rete"/>
+                            <CheckBox x:Name="DesktopBox" Margin="0,8,0,0" Click="Icons_Click" Content="Collegamenti sul desktop"/>
+                            <CheckBox x:Name="PinsBox" Margin="0,8,0,0" Click="Icons_Click" Content="Programmi fissati sulla barra"/>
+                            <CheckBox x:Name="RunningBox" Margin="0,8,0,0" Click="Icons_Click" Content="Programmi aperti"/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="50,3,0,0"
+                                       Text="Anche se non sono fissati, finché LED Studio Lite è attivo. Non vale per le app dello Store e per i programmi avviati come amministratore."/>
+                            <CheckBox x:Name="StartMenuBox" Margin="0,8,0,0" Click="Icons_Click" Content="Programmi nel menu Start"/>
+                            <TextBlock Style="{StaticResource Hint}" Margin="50,3,0,0" Text="Quelli installati per tutti gli utenti richiedono l'amministratore."/>
+                            <CheckBox x:Name="DocumentsBox" Margin="0,8,0,0" Click="Icons_Click" Content="Documenti (PDF, Word, ZIP…)"/>
+                        </StackPanel>
+                        <TextBlock Style="{StaticResource Caption}" Text="EFFETTI"/>
+                        <CheckBox x:Name="TransparencyBox" Click="Look_Click" Content="Trasparenza"/>
+                        <CheckBox x:Name="AnimationsBox" Margin="0,8,0,0" Click="Look_Click" Content="Animazioni"/>
+                    </StackPanel>
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

@@ -34,7 +34,7 @@ l'installer copia nella cartella dell'app insieme a `LICENSE.txt`.
     usare **sempre** `{DynamicResource}` / `SetResourceReference` per i colori, mai `StaticResource` o colori
     fissi, altrimenti il cambio tema non li aggiorna. Il tema scelto è `AppSettings.Theme`.
   - `Icons.cs` — glifi Segoe Fluent Icons per effetti e categorie hardware.
-  - `MainWindow.xaml(.cs)` — pagine Illuminazione / Hardware rilevato / Impostazioni, anteprima LED, code-behind (niente MVVM).
+  - `MainWindow.xaml(.cs)` — pagine Illuminazione / Sfondo / Windows / Hardware rilevato / Impostazioni, anteprima LED, code-behind (niente MVVM).
     Finestra senza bordo con `WindowChrome` e barra del titolo propria (i pulsanti nella barra hanno
     `WindowChrome.IsHitTestVisibleInChrome`).
   - `Core/Models.cs` — `Rgb`, `EffectKind`, `ILightDevice`, `DetectedHardware`.
@@ -88,8 +88,54 @@ l'installer copia nella cartella dell'app insieme a `LICENSE.txt`.
     solo l'effetto a riposo, da `PersistIdleIfChanged`, e mai in modalità Direct. Saltata se la stessa tastiera è
     già in OpenRGB o nell'SDK Aura. `Core/HidNative.cs` = enumerazione HID con capacità (usage page, lunghezze).
   - `Core/HardwareScanner.cs` — WMI (scheda madre, GPU, RAM, USB per VID di produttori RGB), solo informativo.
+  - `WallpaperPage.xaml(.cs)` — pagina «Sfondo» (UserControl). Le modifiche restano nell'anteprima: il desktop si
+    tocca **solo** da `ApplyAsync` («Applica», anche da `WallpaperPreviewWindow`, la prova a schermo intero) e da
+    «Ripristina». Pillole e cursori si creano in `BuildOptions` da `WallpaperOptions` (record immutabile, salvato in
+    `AppSettings.Wallpaper`). Le immagini ricostruite sono in cache per modello/schermo, così stili e cursori sono
+    immediati; nascondendo la finestra `ReleaseMemory` libera tutto.
+  - `Core/Upscaler.cs` — reti Real-ESRGAN compatte (`Assets/Models/*.onnx`, risorse incorporate) con **Windows ML**
+    (`Windows.AI.MachineLearning`, incluso in Windows: niente ONNX Runtime da distribuire). GPU DirectX 12 di
+    qualsiasi marca, poi ripiego sul processore, anche se il driver restituisce valori non validi. Riquadri fissi di
+    304 px con 24 di bordo: `Tile` deve coincidere con `TILE` in `tools/make-models.py`. Modelli in opset 9 per
+    funzionare anche su Windows 10: non usare operatori più recenti.
+  - `Core/WallpaperProcessor.cs` — adattamento allo schermo, stili, regolazioni, colori principali (puro).
+    `Core/PixelImage.cs` — immagine BGRA in memoria, lettura/scrittura, ridimensionamento Lanczos.
+  - `Core/DesktopWallpaper.cs` — COM `IDesktopWallpaper`, uno sfondo per schermo. Le chiamate passano da
+    `MonitorDpi.RealPixels`, altrimenti con scale diverse le misure degli schermi sono sbagliate. I file applicati
+    stanno in `%APPDATA%\LedStudio\wallpapers` con nome sempre nuovo; `AppSettings.WallpaperBackup` è lo sfondo
+    precedente e `WallpaperSource` l'originale da cui ripartire.
+  - `WindowsPage.xaml(.cs)` — pagina «Windows»: tema del sistema e filtro icone, con desktop in miniatura. Windows si
+    tocca **solo** con «Applica a Windows» e «Ripristina». I colori della miniatura sono quelli di Windows, quindi fissi:
+    è l'eccezione alla regola di `DynamicResource`. `ColorPicker` è il selettore di colore riutilizzabile.
+  - `Core/WindowsTheme.cs` — legge e scrive in HKCU gli stessi valori di Impostazioni › Colori (Personalize, DWM,
+    Explorer\Accent), poi avvisa con `WM_SETTINGCHANGE "ImmersiveColorSet"`. `AccentColor` è ABGR, `ColorizationColor`
+    ARGB. Il backup (`AppSettings.WindowsLookBackup`) si crea una volta sola, prima della prima modifica.
+    Colori separati per componente (`TaskbarColor`, `TitleColor`): la voce 5 di `AccentPalette` è lo sfondo di barra e
+    Start, `DWM\AccentColor` titoli e bordi, il resto pulsanti e dettagli. Verificato su Windows 11: la barra rilegge la
+    tavolozza solo se cambiano insieme `AccentColorMenu` e la voce 3 (basta un'unità, vedi `ReloadAccent`), e Windows
+    copia allora `AccentColorMenu` in `DWM\AccentColor`: i titoli vanno scritti **dopo**.
+  - `Core/WindowsIcons.cs` — filtro icone: crea .ico tinti (`Core/IconImage.cs`) e cambia solo i riferimenti
+    (DefaultIcon di CLSID e ProgID in HKCU, icona dei .lnk), salvando **prima** l'originale in
+    `%APPDATA%\LedStudio\icons\backup.json`. Riparte sempre dalle icone originali; i nomi dei file sono sempre nuovi
+    perché Windows tiene in cache le icone per percorso. L'icona delle cartelle si cambia **solo** da HKLM
+    `Explorer\Shell Icons` 3 e 4 (verificato: HKCU e `Directory\DefaultIcon` non hanno effetto)
+    e vale solo per elenchi e cartelle vuote: per quelle con contenuto, a icone medie o grandi, Windows disegna
+    un'anteprima gialla che lo ignora. Sul desktop si usa perciò un `desktop.ini` per cartella (`SetFolderIcon`). Dopo ogni
+    modifica serve `SHCNE_UPDATEITEM` **per ogni percorso** (`Refresh`): con il solo `ASSOCCHANGED` la barra delle
+    applicazioni tiene le icone vecchie. La parte HKLM la fa una copia
+    dell'app avviata con `--icons-admin <file>` (UAC), con icone e backup in `%ProgramData%\LedStudio\icons`.
+    Tinge anche i `.url` (giochi Epic/Steam) e il menu Start (quello comune passa dalla parte amministratore).
+    `--restore-icons` ripristina tutto e serve al disinstallatore, che altrimenti lascerebbe icone rotte.
+    **Non riavviare Esplora risorse** per aggiornare le icone: al riavvio la barra torna a mostrare le originali per i
+    programmi che hanno anche un collegamento nel menu Start, e le rilegge solo se l'icona del collegamento cambia
+    davvero (`RefreshAsync` passa per un attimo dall'originale). `Core/TaskbarWatcher.cs` lo fa da solo quando la barra
+    viene ricreata (messaggio `TaskbarCreated`) e all'avvio dell'app.
+  - `Core/WindowIconTinter.cs` — icone dei programmi aperti: ogni secondo cerca finestre nuove sulla barra e ne
+    sostituisce l'icona con `WM_SETICON`. Le icone appartengono al nostro processo: all'uscita `Stop()` **deve** rimettere
+    le originali (rimandando la maniglia vecchia: con 0 la barra non si aggiorna). Avviato da `App.UpdateWindowIcons`.
   - `Core/AppSettings.cs` — JSON in `%APPDATA%\LedStudio\settings.json`; preset (`LightPreset`) con i predefiniti
     inseriti una sola volta (`PresetsSeeded`).
+- `tools/make-models.py` — rigenera i modelli ONNX dai pesi ufficiali (solo Python 3, senza pacchetti).
 - `tools/make-icon.ps1` — rigenera `Assets/LedStudio.ico` (multi-risoluzione) e `LedStudio.png`.
 - `installer/LedStudio.iss` — Inno Setup 6, installazione per utente (`PrivilegesRequired=lowest`).
 - `build.ps1` — publish self-contained win-x64 in `publish/` + installer in `dist/`.

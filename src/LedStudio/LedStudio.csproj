@@ -8,6 +8,7 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <AssemblyName>LedStudio</AssemblyName>
     <RootNamespace>LedStudio</RootNamespace>
     <ApplicationIcon>Assets\LedStudio.ico</ApplicationIcon>
@@ -22,6 +23,8 @@
   <ItemGroup>
     <Resource Include="Assets\LedStudio.ico" />
     <Resource Include="Assets\LedStudio.png" />
+    <!-- reti per migliorare gli sfondi: generate da tools/make-models.py -->
+    <EmbeddedResource Include="Assets\Models\*.onnx" />
   </ItemGroup>
 
   <ItemGroup>

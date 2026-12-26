@@ -38,6 +38,22 @@ public sealed class AppSettings
     /// <summary>Tema dell'interfaccia (id di <c>Themes.All</c>).</summary>
     public string Theme { get; set; } = "neon";
 
+    /// <summary>Ultime scelte applicate nella pagina Sfondo e immagine di partenza.</summary>
+    public WallpaperOptions Wallpaper { get; set; } = new();
+    public string? WallpaperSource { get; set; }
+    /// <summary>Sfondo che c'era prima del nostro, per «Ripristina».</summary>
+    public WallpaperBackup? WallpaperBackup { get; set; }
+
+    /// <summary>Filtro delle icone scelto e firma di quello applicato (vuota = icone originali).</summary>
+    public IconTintOptions IconTint { get; set; } = new();
+    public string? IconTintApplied { get; set; }
+    /// <summary>Colore della barra delle applicazioni applicato a parte; null = segue quello di Windows.</summary>
+    public string? WindowsTaskbarColor { get; set; }
+    /// <summary>Colore del filtro in uso, per i programmi aperti; null = filtro spento.</summary>
+    public string? IconTintColor { get; set; }
+    /// <summary>Colori ed effetti di Windows prima della nostra prima modifica.</summary>
+    public WindowsLookBackup? WindowsLookBackup { get; set; }
+
     public bool TrayHintShown { get; set; }
 
     /// <summary>All'uscita (e allo spegnimento del PC) lascia ai dispositivi un effetto hardware.</summary>

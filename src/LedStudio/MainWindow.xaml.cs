@@ -89,6 +89,13 @@ public partial class MainWindow : Window
             if (IsVisible) { SyncFromSettings(); RebuildDeviceList(); _previewTimer.Start(); }
             else _previewTimer.Stop();
         };
+        SizeChanged += (_, _) =>
+        {
+            // finestra stretta: le schede hanno la precedenza, stato e accensione restano come icone
+            StatusText.Visibility = ActualWidth < 1340 ? Visibility.Collapsed : Visibility.Visible;
+            LogoText.Visibility = ActualWidth < 1180 ? Visibility.Collapsed : Visibility.Visible;
+            PowerText.Visibility = ActualWidth < 1080 ? Visibility.Collapsed : Visibility.Visible;
+        };
         StateChanged += (_, _) =>
         {
             // con WindowChrome la finestra massimizzata sborda di qualche pixel oltre lo schermo
@@ -108,6 +115,7 @@ public partial class MainWindow : Window
         {
             e.Cancel = true;
             Hide();
+            PageWallpaper.ReleaseMemory();
             _app.OnWindowHidden();
             return;
         }
@@ -714,6 +722,8 @@ public partial class MainWindow : Window
     {
         if (PageLighting is null) return; // durante InitializeComponent
         PageLighting.Visibility = NavLighting.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageWallpaper.Visibility = NavWallpaper.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        PageWindows.Visibility = NavWindows.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageHardware.Visibility = NavHardware.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         PageSettings.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (NavHardware.IsChecked == true && !_hardwareScanned) Scan_Click(ScanButton, e);

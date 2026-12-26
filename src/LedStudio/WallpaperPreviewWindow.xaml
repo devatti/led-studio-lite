@@ -1,0 +1,19 @@
+<Window x:Class="LedStudio.WallpaperPreviewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Anteprima dello sfondo" WindowStyle="None" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="True"
+        WindowStartupLocation="Manual" Background="Black" FontFamily="Segoe UI" FontSize="13"
+        Foreground="{DynamicResource TextBrush}" KeyDown="Window_KeyDown" KeyUp="Window_KeyUp">
+    <Grid>
+        <Image x:Name="Picture" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <Border Style="{StaticResource Card}" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,80" Padding="16,12">
+            <StackPanel Orientation="Horizontal">
+                <TextBlock Text="Anteprima: lo sfondo non è ancora cambiato" VerticalAlignment="Center" Margin="4,0,18,0"/>
+                <Button x:Name="CompareButton" Content="Tieni premuto: prima" Margin="0,0,8,0" ToolTip="Oppure tieni premuto P"
+                        PreviewMouseLeftButtonDown="Compare_Down" PreviewMouseLeftButtonUp="Compare_Up" MouseLeave="Compare_Up"/>
+                <Button Content="Annulla" IsCancel="True" Margin="0,0,8,0"/>
+                <Button Style="{StaticResource PrimaryButton}" Content="Applica" Click="Apply_Click"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>
